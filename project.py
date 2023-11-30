@@ -245,17 +245,6 @@ def customer_logout():
     session.pop('email')
     return redirect('/')
 
-# @app.route('/post', methods=['GET', 'POST'])
-# def post():
-#     username = session['username']
-#     cursor = conn.cursor();
-#     blog = request.form['blog']
-#     query = 'INSERT INTO blog (blog_post, username) VALUES(%s, %s)'
-#     cursor.execute(query, (blog, username))
-#     conn.commit()
-#     cursor.close()
-#     return redirect(url_for('home'))
-
 app.secret_key = 'CS3083'
 #Run the app on localhost port 8889
 #debug = True -> you don't have to restart flask
