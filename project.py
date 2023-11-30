@@ -18,28 +18,28 @@ conn = pymysql.connect(host='localhost',
 # Homepage/Root level
 @app.route('/')
 def homepage():
-    return render_template('1.homepage.html')
+    return render_template('homepage.html')
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
 def customer_login():
-    return render_template('1.customer_login.html')
+    return render_template('customer_login.html')
 
 # Define route for STAFF login
 @app.route('/staff_login')
 def staff_login():
-    return render_template('1.staff_login.html')
+    return render_template('staff_login.html')
 
 # Define route for CUSTOMER register
 @app.route('/customer_register')
 def customer_register():
-    return render_template('1.customer_register.html')
+    return render_template('customer_register.html')
 
 # Define route for STAFF register
 # Can have more than one phone number and email
 @app.route('/staff_register')
 def staff_register():
-    return render_template('1.staff_register.html')
+    return render_template('staff_register.html')
 
 # Authenticates CUSTOMER login
 @app.route('/customer_login_auth', methods=['GET', 'POST'])
@@ -65,7 +65,7 @@ def customer_login_auth():
     else:
         # returns an error message to the html page
         error = 'Invalid customer login.'
-        return render_template('1.customer_login.html', error=error)
+        return render_template('customer_login.html', error=error)
 
 # Authenticates STAFF login
 @app.route('/staff_login_auth', methods=['GET', 'POST'])
@@ -85,7 +85,7 @@ def staff_login_auth():
         return redirect(url_for('staff_home'))
     else:
         error = 'Invalid staff login.'
-        return render_template('1.staff_login.html', error=error)
+        return render_template('staff_login.html', error=error)
 
 #Authenticates CUSTOMER register
 @app.route('/customer_register_auth', methods=['GET', 'POST'])
@@ -119,7 +119,7 @@ def customer_register_auth():
     if(data):
         #If the previous query returns data, then user exists
         error = "This customer user already exists."
-        return render_template('1.customer_register.html', error=error)
+        return render_template('customer_register.html', error=error)
     else:
         customer_query = 'INSERT INTO Customer VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'
         cursor.execute(customer_query, (email, first_name, last_name, password,
@@ -130,7 +130,7 @@ def customer_register_auth():
         cursor.execute(customer_contact_query, (email, phone))
         conn.commit()
         cursor.close()
-        return render_template('1.homepage.html')
+        return render_template('homepage.html')
 
 #Authenticates STAFF register
 @app.route('/staff_register_auth', methods=['GET', 'POST'])
@@ -157,7 +157,7 @@ def staff_register_auth():
     if(data):
         #If the previous query returns data, then user exists
         error = "This airline staff user already exists."
-        return render_template('1.staff_register.html', error=error)
+        return render_template('staff_register.html', error=error)
     else:
         staff_query = 'INSERT INTO Customer VALUES(%s, %s, %s, %s, %s, %s)'
         cursor.execute(staff_query, (username, airline_name, password, first_name, last_name, date_of_birth))
@@ -170,7 +170,7 @@ def staff_register_auth():
 
         conn.commit()
         cursor.close()
-        return render_template('1.homepage.html')
+        return render_template('homepage.html')
 
 # @app.route('/post', methods=['GET', 'POST'])
 # def post():
@@ -200,7 +200,7 @@ def customer_home():
         last_name = customer_data['last_name']
 
     # Pass first name and last name to the template
-    return render_template('1.customer_home.html', first_name=first_name, last_name=last_name)
+    return render_template('customer_home.html', first_name=first_name, last_name=last_name)
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
@@ -217,7 +217,7 @@ def staff_home():
         first_name = staff_data['staff_firstname']
         last_name = staff_data['staff_lastname']
 
-    return render_template('1.staff_home.html', first_name=first_name, last_name=last_name)
+    return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
 #Define route for additional CUSTOMER phone
 @app.route('/add_customer_phone')
@@ -229,7 +229,7 @@ def add_customer_phone():
     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
     cursor.execute(customer_contact_query, (email, phone))
 
-    return render_template('1.customer_home.html')
+    return render_template('customer_home.html')
 
 
 # Define route for additional STAFF phone
@@ -242,7 +242,7 @@ def add_staff_phone():
     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
     cursor.execute(customer_contact_query, (email, phone))
 
-    return render_template('1.customer_home.html')
+    return render_template('customer_home.html')
 
 # @app.route('/logout')
 # def logout():

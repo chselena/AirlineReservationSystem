@@ -1,0 +1,82 @@
+-- One airline name "Jet Blue"
+insert into Airline values ('Jet Blue');
+
+-- At least two airpods named "JFK" in NYC and "PVG" in Shanghai
+insert into Airport values ('JFK', 'John F. Kennedy Airport', 'New York City', 'USA', 5, 'International');
+insert into Airport values ('PVG', 'Shanghai Pudong International Airport', 'Shanghai', 'China', 2, 'International');
+
+-- Insert at least three customers with appropriate names and other attributes
+insert into Customer values ('rw@nyu.edu', 'Rosie', 'Wang', 'password1', 1, 'MetroTech 1', '10A', 'Brooklyn', 'NY', '11201', 'AA111', '2023-11-07', 'New Zealand', '2000-01-01');
+insert into Customer values ('sc@nyu.edu', 'Selena', 'Cheung', 'password2', 2, 'MetroTech 2', '20B', 'Brooklyn', 'NY', '11201', 'BB222', '2023-11-07', 'USA', '2000-01-01');
+insert into Customer values ('sm@nyu.edu', 'Sejuti', 'Mannan', 'password3', 3, 'MetroTech 3', '30C', 'Brooklyn', 'NY', '11201', 'CC3333', '2023-11-07', 'USA', '2000-01-01');
+
+-- Insert at least three airplanes
+insert into Airplane values ('A380Plane1', 'Jet Blue', 853, 'Airbus', 'A380', '2023-01-01');
+insert into Airplane values ('747Plane1', 'Jet Blue', 660, 'Boeing', '747', '2020-01-01');
+insert into Airplane values ('A380Plane2', 'Jet Blue', 853, 'Airbus', 'A380', '2010-01-01');
+
+-- Insert at least one airline staff working for Jet Blue
+insert into Airline_Staff values ('BobPilot', 'Jet Blue', 'password123', 'Bob', 'Pilot', '2000-01-01');
+insert into Airline_Staff values ('JackA', 'Jet Blue', 'password112', 'Jack', 'AirHostess', '1990-01-01');
+insert into Airline_Staff values ('JillCleaner', 'Jet Blue', 'password668', 'Jill', 'Cleaner', '1995-01-01');
+
+-- Insert several flights with on-time and delayed statuses
+insert into Flight values (
+    'B12345',
+    '2023-11-08',
+    '09:00:00',
+    'Jet Blue',
+    'A380Plane1',
+    'JFK',
+    'PVG',
+    '2023-11-09',
+    '12:00:00',
+    1000.00,
+    'On Time'
+);
+insert into Flight values (
+    'B47291',
+    '2023-10-12',
+    '13:04:00',
+    'Jet Blue',
+    '747Plane1',
+    'AKL',
+    'BOS',
+    '2023-10-12',
+    '16:00:00',
+    1481.00,
+    'On Time'
+);
+insert into Flight values (
+    'B9102',
+    '2023-03-10',
+    '10:04:50',
+    'Jet Blue',
+    'A380Plane2',
+    'CDG',
+    'YYZ',
+    '2023-03-11',
+    '11:06:00',
+    982.30,
+    'Delayed'
+);
+insert into Flight values (
+    'B9999',
+    '2023-12-31',
+    '10:01:23',
+    'Jet Blue',
+    'A380Plane2',
+    'AKL',
+    'JFK',
+    '2024-01-01',
+    '01:11:023',
+    800.00,
+    'On Time'
+);
+
+-- Insert some tickets for corresponding flights and insert some purchase records (customers bought some tickets)
+insert into Ticket values (10, 'B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1');
+insert into Purchase values (10, 'rw@nyu.edu', '2023-10-10', '10:00:00', 1250.00, 'Debit', 1111222233334444, '2030-01-01', 'Rosie', 'Wang', 'rw@nyu.edu');
+
+insert into Ticket values (20, 'B9102', '2023-03-10', '10:04:50', 'Jet Blue', 'A380Plane2');
+insert into Purchase values (20, 'sm@nyu.edu', '2023-01-10', '03:00:00', 982.30, 'Credit', 4444333322221111, '2030-02-02', 'Sejuti', 'Mannan', 'hello@nyu.edu');
