@@ -12,7 +12,7 @@ conn = pymysql.connect(host='localhost',
                        password='root',
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 8889,
+                       port= 8889, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -36,7 +36,6 @@ def customer_register():
     return render_template('customer_register.html')
 
 # Define route for STAFF register
-# Can have more than one phone number and email
 @app.route('/staff_register')
 def staff_register():
     return render_template('staff_register.html')
@@ -159,7 +158,10 @@ def staff_register_auth():
         error = "This airline staff user already exists."
         return render_template('staff_register.html', error=error)
     else:
-        staff_query = 'INSERT INTO Customer VALUES(%s, %s, %s, %s, %s, %s)'
+        staff_query = '''INSERT INTO Airline_Staff (
+                         staff_username, airline_name, staff_password, staff_firstname, staff_lastname, staff_dob) 
+                         VALUES (%s, %s, %s, %s, %s, %s)
+                      '''
         cursor.execute(staff_query, (username, airline_name, password, first_name, last_name, date_of_birth))
 
         customer_phone_query = 'INSERT INTO Airline_Staff_Phone VALUES(%s, %s)'
@@ -171,17 +173,6 @@ def staff_register_auth():
         conn.commit()
         cursor.close()
         return render_template('homepage.html')
-
-# @app.route('/post', methods=['GET', 'POST'])
-# def post():
-#     username = session['username']
-#     cursor = conn.cursor();
-#     blog = request.form['blog']
-#     query = 'INSERT INTO blog (blog_post, username) VALUES(%s, %s)'
-#     cursor.execute(query, (blog, username))
-#     conn.commit()
-#     cursor.close()
-#     return redirect(url_for('home'))
 
 # Currently displays "Welcome Customer first_name last_name"
 @app.route('/customer_home')
@@ -220,38 +211,55 @@ def staff_home():
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
 #Define route for additional CUSTOMER phone
-@app.route('/add_customer_phone')
-def add_customer_phone():
-    email = request.form['email']
-    phone = request.form['phone number']
-    cursor = conn.cursor()
-
-    customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-    cursor.execute(customer_contact_query, (email, phone))
-
-    return render_template('customer_home.html')
-
+# @app.route('/add_customer_phone', methods=['GET', 'POST'])
+# def add_customer_phone():
+#     email = session['email']
+#     phone = request.form['phone number']
+#     cursor = conn.cursor()
+#
+#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
+#     cursor.execute(customer_contact_query, (email, phone))
+#
+#     return render_template('customer_home.html')
 
 # Define route for additional STAFF phone
-@app.route('/add_staff_phone')
-def add_staff_phone():
-    email = request.form['email']
-    phone = request.form['phone number']
-    cursor = conn.cursor()
+# Can also have more than 1 email
+# @app.route('/add_staff_phone')
+# def add_staff_phone():
+#     email = request.form['email']
+#     phone = request.form['phone number']
+#     cursor = conn.cursor()
+#
+#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
+#     cursor.execute(customer_contact_query, (email, phone))
+#
+#     return render_template('customer_home.html')
 
-    customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-    cursor.execute(customer_contact_query, (email, phone))
+@app.route('/staff_logout')
+def staff_logout():
+    session.pop('username')
+    return redirect('/')
 
-    return render_template('customer_home.html')
+@app.route('/customer_logout')
+def customer_logout():
+    session.pop('email')
+    return redirect('/')
 
-# @app.route('/logout')
-# def logout():
-#     session.pop('username')
-#     return redirect('/')
+# @app.route('/post', methods=['GET', 'POST'])
+# def post():
+#     username = session['username']
+#     cursor = conn.cursor();
+#     blog = request.form['blog']
+#     query = 'INSERT INTO blog (blog_post, username) VALUES(%s, %s)'
+#     cursor.execute(query, (blog, username))
+#     conn.commit()
+#     cursor.close()
+#     return redirect(url_for('home'))
 
 app.secret_key = 'CS3083'
-#Run the app on localhost port 5000
+#Run the app on localhost port 8889
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
     app.run('127.0.0.1', port = 8889, debug = True)
+# MAKE SURE TO CHANGE PORT
