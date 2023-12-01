@@ -181,40 +181,67 @@ def customer_home():
         email = session['email']
 
         # Retrieve customer's first name and last name from database
-        cursor = conn.cursor()
-        query = 'SELECT first_name, last_name FROM Customer WHERE customer_email = %s'
-        cursor.execute(query, (email))
+        cursor1 = conn.cursor()
+        name_query = 'SELECT first_name, last_name FROM Customer WHERE customer_email = %s'
+        cursor1.execute(name_query, (email))
 
-        customer_data = cursor.fetchone()
-        cursor.close()
+        customer_data = cursor1.fetchone()
+        cursor1.close()
         first_name = customer_data['first_name']
         last_name = customer_data['last_name']
 
+        # Customer case 1 (Selena's code starts here)
+        cursor2 = conn.cursor()
+        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id 
+                       FROM Had 
+                       WHERE departure_date < CURRENT_DATE() AND departure_time < CURRENT_TIME() AND customer_email = %s ORDER BY departure_date
+                '''
+        cursor2.execute(query, (email))
+        data1 = cursor2.fetchall()
+        if (data1): # shows previous flights
+            for each in data1:
+                print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
+                      each['airplane_id'])
+            cursor2.close()
+        # else:
+        #     cursor = conn.cursor()
+        #     query = 'SELECT * From Flight WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME())'
+        #     cursor.execute(query, (username))
+        #     data2 = cursor.fetchall()
+        #     for each in data2:
+        #         print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'], each['airplane_id'], each['departure_airport'], each['arrival_airport'], each['arrival_date'], each['arrival_time'])
+        #     cursor.close()
+        #     return render_template('customer_home.html', username=username, flights=data2)
+
     # Pass first name and last name to the template
-    return render_template('customer_home.html', first_name=first_name, last_name=last_name)
+    return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
 def staff_home():
-    if ('username' in session):
-        username = session['username']
+    username = session['username']
 
-        cursor = conn.cursor()
-        query = 'SELECT staff_firstname, staff_lastname FROM Airline_Staff WHERE staff_username = %s'
-        cursor.execute(query, (username))
+    cursor = conn.cursor()
+    query = 'SELECT staff_firstname, staff_lastname FROM Airline_Staff WHERE staff_username = %s'
+    cursor.execute(query, (username))
 
-        staff_data = cursor.fetchone()
-        cursor.close()
-        first_name = staff_data['staff_firstname']
-        last_name = staff_data['staff_lastname']
+    staff_data = cursor.fetchone()
+    cursor.close()
+    first_name = staff_data['staff_firstname']
+    last_name = staff_data['staff_lastname']
 
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
-#Define route for additional CUSTOMER phone
-# @app.route('/add_customer_phone', methods=['GET', 'POST'])
+# # Define route for additional CUSTOMER phone
+# @app.route('/customer_add_phone_page')
+# def customer_additional_phone_page():
+#     return render_template('additional_customer_phone.html')
+#
+# # Adds additional CUSTOMER phone
+# @app.route('/add_customer_phone', methods=['POST'])
 # def add_customer_phone():
 #     email = session['email']
-#     phone = request.form['phone number']
+#     phone = request.form['phone_number']
 #     cursor = conn.cursor()
 #
 #     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
