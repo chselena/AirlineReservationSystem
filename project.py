@@ -203,15 +203,18 @@ def customer_home():
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
                       each['airplane_id'])
             cursor2.close()
-        # else:
-        #     cursor = conn.cursor()
-        #     query = 'SELECT * From Flight WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME())'
-        #     cursor.execute(query, (username))
-        #     data2 = cursor.fetchall()
-        #     for each in data2:
-        #         print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'], each['airplane_id'], each['departure_airport'], each['arrival_airport'], each['arrival_date'], each['arrival_time'])
-        #     cursor.close()
-        #     return render_template('customer_home.html', username=username, flights=data2)
+        else:
+            cursor3 = conn.cursor()
+            query = '''SELECT * 
+                        FROM Flight 
+                        WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME()) ORDER BY departure_date'''
+            cursor3.execute(query)
+            data2 = cursor3.fetchall()
+            for each in data2:
+                print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
+                      each['airplane_id'])
+            cursor3.close()
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data2)
 
     # Pass first name and last name to the template
     return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
