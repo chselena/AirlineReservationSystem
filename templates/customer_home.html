@@ -3,7 +3,12 @@
 </head>
 <body>
     <h1>Welcome Customer {{first_name}} {{last_name}}</h1>
-    <a href="/add_customer_phone">Add Contact Phone Number</a></br>
+
+    <form action="/add_customer_phone" method="POST">
+        <input type="number" name="phone_number" placeholder="999-999-999" required />
+        <input type="submit" value="Add Phone Number" />
+    </form>
+
     <a href="/customer_logout">Logout</a>
 
 <table>
