@@ -83,3 +83,4 @@ insert into Purchase values (20, 'sm@nyu.edu', '2023-01-10', '03:00:00', 982.30,
 
 -- Insert Had
 insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sm@nyu.edu', 5, 'comment1');
+insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sc@nyu.edu', 5, 'very nice flight');

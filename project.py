@@ -192,18 +192,20 @@ def customer_home():
 
         # Customer case 1 (Selena's code starts here)
         cursor2 = conn.cursor()
-        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id 
+        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id, rate, comment 
                        FROM Had 
-                       WHERE departure_date < CURRENT_DATE() AND departure_time < CURRENT_TIME() AND customer_email = %s ORDER BY departure_date
+                       WHERE departure_date < CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time < CURRENT_TIME()) AND customer_email = %s ORDER BY departure_date
                 '''
         cursor2.execute(query, (email))
         data1 = cursor2.fetchall()
         if (data1): # shows previous flights
             for each in data1:
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                      each['airplane_id'])
+                      each['airplane_id'], each['rate'], each['comment'])
             cursor2.close()
-        else:
+            # Pass first name and last name to the template
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
+        else: #if no previous flights, shows the future flights list
             cursor3 = conn.cursor()
             query = '''SELECT * 
                         FROM Flight 
@@ -214,10 +216,28 @@ def customer_home():
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
                       each['airplane_id'])
             cursor3.close()
-            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data2)
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
 
-    # Pass first name and last name to the template
-    return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
+
+@app.route('/rate_comment', methods=['GET', 'POST'])
+def rate_comment():
+    if ('email' in session):  # Check if 'email' is stored in the session
+
+        cursor2 = conn.cursor()
+        flight_num = request.form['flight_num']
+        airline = request.form['airline_name']
+        rate = request.form['rate']
+        comment = request.form['comment']
+
+        rate_comment_query = '''UPDATE Had 
+            SET rate = %s, comment = %s
+            WHERE flight_num = %s AND airline_name = %s
+            '''
+        cursor2.execute(rate_comment_query, (rate, comment, flight_num, airline))
+        conn.commit()
+        cursor2.close()
+        return redirect(url_for('customer_home'))
+
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
