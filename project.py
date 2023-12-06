@@ -235,35 +235,50 @@ def staff_home():
 
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
-# # Define route for additional CUSTOMER phone
-# @app.route('/customer_add_phone_page')
-# def customer_additional_phone_page():
-#     return render_template('additional_customer_phone.html')
-#
-# # Adds additional CUSTOMER phone
-# @app.route('/add_customer_phone', methods=['POST'])
-# def add_customer_phone():
-#     email = session['email']
-#     phone = request.form['phone_number']
-#     cursor = conn.cursor()
-#
-#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-#     cursor.execute(customer_contact_query, (email, phone))
-#
-#     return render_template('customer_home.html')
+# Adds additional CUSTOMER phone
+@app.route('/add_customer_phone', methods=['POST'])
+def add_customer_phone():
+    email = session['email']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
 
-# Define route for additional STAFF phone
-# Can also have more than 1 email
-# @app.route('/add_staff_phone')
-# def add_staff_phone():
-#     email = request.form['email']
-#     phone = request.form['phone number']
-#     cursor = conn.cursor()
-#
-#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-#     cursor.execute(customer_contact_query, (email, phone))
-#
-#     return render_template('customer_home.html')
+    query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
+    cursor.execute(query, (email, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('customer_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_phone', methods=['POST'])
+def add_staff_phone():
+    username = session['username']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Phone VALUES(%s, %s)'
+    cursor.execute(query, (username, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_email', methods=['POST'])
+def add_staff_email():
+    username = session['username']
+    email = request.form['email']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Email VALUES(%s, %s)'
+    cursor.execute(query, (username, email))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
 
 @app.route('/staff_logout')
 def staff_logout():
