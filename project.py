@@ -20,60 +20,44 @@ conn = pymysql.connect(host='localhost',
 def homepage():
     return render_template('homepage.html')
 
-@app.route('/search_public', methods=['GET', 'POST'])
-def search_public():
+@app.route('/search', methods=['GET', 'POST'])
+def search():
     if request.method == 'POST':
-
-        print(request.form)
-
         departure_airport = request.form["departure_airport"]
         arrival_airport = request.form["arrival_airport"]
         departure_date = request.form["departure_date"]
-        cursor = conn.cursor()
-
-        print(departure_airport, arrival_airport, departure_date)
 
         if not departure_airport or not arrival_airport or not departure_date:
-            return render_template('search_public.html', error='Please fill in all fields.')
+            return render_template('search.html', error='Please fill in all fields.')
 
-        # Example: Perform a database query based on form data
-        cursor = conn.cursor()
-        query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
-        cursor.execute(query, (departure_airport, arrival_airport, departure_date))
-        display_flights = cursor.fetchall()
+        if request.form.get("search_one_way"):
+            with conn.cursor() as cursor:
+                query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
+                cursor.execute(query, (departure_airport, arrival_airport, departure_date))
+                flights = cursor.fetchall()
 
-        # Redirect to search_public_results page
-        return redirect(url_for('search_public_results', results=display_flights))
+            return render_template('search.html', flights={"departure": flights, "return": []})
 
-    return render_template('search_public.html')
+        elif request.form.get("search_round_trip"):
+            with conn.cursor() as cursor:
+                return_date = request.form.get("return_date")
 
-@app.route('/search_public_results', methods=['GET', 'POST'])
-def search_public_results():
-    try:
-        # Retrieve form data from the query string (GET request)
-        departure_airport = request.args.get("departure_airport")
-        arrival_airport = request.args.get("arrival_airport")
-        departure_date = request.args.get("departure_date")
+                # Fetch flights for the departure leg
+                departure_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
+                cursor.execute(departure_query, (departure_airport, arrival_airport, departure_date))
+                departure_flights = cursor.fetchall()
 
-        # Perform any actions needed for displaying results
-        # Example: Retrieve search results from the database
-        cursor = conn.cursor()
-        query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
-        cursor.execute(query, (departure_airport, arrival_airport, departure_date))
-        search_results = cursor.fetchall()
+                # Fetch flights for the return leg
+                return_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
+                cursor.execute(return_query, (arrival_airport, departure_airport, return_date))
+                return_flights = cursor.fetchall()
 
-        # Debugging statements
-        print("Search Results:", search_results)
-        print("Type of Search Results:", type(search_results))
+            # Combine both sets of flights for rendering
+            flights = {"departure": departure_flights, "return": return_flights}
 
+            return render_template('search.html', flights=flights)
 
-        # Render the search_public_results.html template with the search results
-        return render_template('search_public_results.html', flights=search_results)
-
-    except Exception as e:
-        # Print the exception for debugging
-        print("Error:", e)
-        return "An error occurred."
+    return render_template('search.html', error=None)
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
@@ -236,59 +220,104 @@ def customer_home():
         email = session['email']
 
         # Retrieve customer's first name and last name from database
-        cursor = conn.cursor()
-        query = 'SELECT first_name, last_name FROM Customer WHERE customer_email = %s'
-        cursor.execute(query, (email))
+        cursor1 = conn.cursor()
+        name_query = 'SELECT first_name, last_name FROM Customer WHERE customer_email = %s'
+        cursor1.execute(name_query, (email))
 
-        customer_data = cursor.fetchone()
-        cursor.close()
+        customer_data = cursor1.fetchone()
+        cursor1.close()
         first_name = customer_data['first_name']
         last_name = customer_data['last_name']
 
+        # Customer case 1 (Selena's code starts here)
+        cursor2 = conn.cursor()
+        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id 
+                       FROM Had 
+                       WHERE departure_date < CURRENT_DATE() AND departure_time < CURRENT_TIME() AND customer_email = %s ORDER BY departure_date
+                '''
+        cursor2.execute(query, (email))
+        data1 = cursor2.fetchall()
+        if (data1): # shows previous flights
+            for each in data1:
+                print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
+                      each['airplane_id'])
+            cursor2.close()
+        else:
+            cursor3 = conn.cursor()
+            query = '''SELECT * 
+                        FROM Flight 
+                        WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME()) ORDER BY departure_date'''
+            cursor3.execute(query)
+            data2 = cursor3.fetchall()
+            for each in data2:
+                print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
+                      each['airplane_id'])
+            cursor3.close()
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data2)
+
     # Pass first name and last name to the template
-    return render_template('customer_home.html', first_name=first_name, last_name=last_name)
+    return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
 def staff_home():
-    if ('username' in session):
-        username = session['username']
+    username = session['username']
 
-        cursor = conn.cursor()
-        query = 'SELECT staff_firstname, staff_lastname FROM Airline_Staff WHERE staff_username = %s'
-        cursor.execute(query, (username))
+    cursor = conn.cursor()
+    query = 'SELECT staff_firstname, staff_lastname FROM Airline_Staff WHERE staff_username = %s'
+    cursor.execute(query, (username))
 
-        staff_data = cursor.fetchone()
-        cursor.close()
-        first_name = staff_data['staff_firstname']
-        last_name = staff_data['staff_lastname']
+    staff_data = cursor.fetchone()
+    cursor.close()
+    first_name = staff_data['staff_firstname']
+    last_name = staff_data['staff_lastname']
 
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
-#Define route for additional CUSTOMER phone
-# @app.route('/add_customer_phone', methods=['GET', 'POST'])
-# def add_customer_phone():
-#     email = session['email']
-#     phone = request.form['phone number']
-#     cursor = conn.cursor()
-#
-#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-#     cursor.execute(customer_contact_query, (email, phone))
-#
-#     return render_template('customer_home.html')
+# Adds additional CUSTOMER phone
+@app.route('/add_customer_phone', methods=['POST'])
+def add_customer_phone():
+    email = session['email']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
 
-# Define route for additional STAFF phone
-# Can also have more than 1 email
-# @app.route('/add_staff_phone')
-# def add_staff_phone():
-#     email = request.form['email']
-#     phone = request.form['phone number']
-#     cursor = conn.cursor()
-#
-#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-#     cursor.execute(customer_contact_query, (email, phone))
-#
-#     return render_template('customer_home.html')
+    query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
+    cursor.execute(query, (email, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('customer_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_phone', methods=['POST'])
+def add_staff_phone():
+    username = session['username']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Phone VALUES(%s, %s)'
+    cursor.execute(query, (username, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_email', methods=['POST'])
+def add_staff_email():
+    username = session['username']
+    email = request.form['email']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Email VALUES(%s, %s)'
+    cursor.execute(query, (username, email))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
 
 @app.route('/staff_logout')
 def staff_logout():
