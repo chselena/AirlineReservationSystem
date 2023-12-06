@@ -32,7 +32,7 @@ def search():
 
         if request.form.get("search_one_way"):
             with conn.cursor() as cursor:
-                query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
+                query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
                 cursor.execute(query, (departure_airport, arrival_airport, departure_date))
                 flights = cursor.fetchall()
 
@@ -43,7 +43,7 @@ def search():
                 return_date = request.form.get("return_date")
 
                 # Fetch flights for the departure leg
-                departure_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
+                departure_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
                 cursor.execute(departure_query, (departure_airport, arrival_airport, departure_date))
                 departure_flights = cursor.fetchall()
 
