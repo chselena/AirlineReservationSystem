@@ -113,6 +113,13 @@ insert into Purchase values (10, 'rw@nyu.edu', '2023-10-10', '10:00:00', 1250.00
 insert into Ticket values (20, 'B9102', '2023-03-10', '10:04:50', 'Jet Blue', 'A380Plane2');
 insert into Purchase values (20, 'sm@nyu.edu', '2023-01-10', '03:00:00', 982.30, 'Credit', 4444333322221111, '2030-02-02', 'Sejuti', 'Mannan', 'hello@nyu.edu');
 
+
+insert into Ticket values (001, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (002, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (003, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (004, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (004, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+
 insert into Ticket values (21, 'PVGJFK', '2023-12-15', '16:45:00', 'Jet Blue', 'A380Plane2');
 insert into Purchase values (21, 'sc@nyu.edu', '2023-10-10', '10:00:00', 1250.00, 'Debit', 1111222233334444, '2030-01-01', 'Selena', 'Cheung', 'sc@nyu.edu');
 

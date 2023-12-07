@@ -104,13 +104,15 @@ def available_tickets():
     
 
     show_tickets_query = """ 
-                        SELECT * 
-                        FROM Ticket as t NATURAL JOIN Flight 
-                        WHERE t.flight_num = %s 
-                        AND t.airline_name = %s
-                        AND t.departure_date = %s
-                        AND t.departure_time = %s
-                        AND t.airplane_id = %s          
+                        SELECT *
+                        FROM Ticket as t
+                        NATURAL JOIN Flight as f
+                        WHERE t.flight_num = %s
+                            AND t.airline_name = %s
+                            AND t.departure_date = %s
+                            AND t.departure_time = %s
+                            AND t.airplane_id = %s
+                            AND t.ticket_id NOT IN (SELECT ticket_id FROM Purchase);       
                         """
     
     with conn.cursor() as cursor:
@@ -119,22 +121,80 @@ def available_tickets():
 
     return render_template('available_tickets.html', tickets=tickets)
 
-@app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
+@app.route('/purchase_tickets_page/<int:ticket_id>', methods=['GET'])
 @customer_protected_route
-def purchase_tickets(ticket_id):
+def purchase_tickets_page(ticket_id):
     if request.method == 'POST':
         print("ticket_id=", ticket_id)
 
-        get_ticket_sold_price = """
+        get_airplane_id = """
+            SELECT airplane_id
+            FROM Ticket as t
+            WHERE t.ticket_id = %s
+        """
+        with conn.cursor() as cursor1:
+            cursor1.execute(get_airplane_id, (ticket_id,))
+            result1 = cursor1.fetchone()
+            airplane_id = result1['airplane_id']
 
-"""
+        # Get num_seats for the airplane
+        get_num_seats = """
+            SELECT num_seats
+            FROM Airplane as a
+            WHERE a.airplane_id = %s
+        """
+        with conn.cursor() as cursor2:
+            cursor2.execute(get_num_seats, (airplane_id,))
+            result2 = cursor2.fetchone()
+            num_seats = result2['num_seats']  # this is the denominator
+
+        get_flight_num = """
+                        SELECT flight_num
+                        FROM Flight as f NATURAL JOIN Ticket as t
+                        WHERE t.ticket_id = %s
+                        """
+
+        with conn.cursor() as cursor4:
+            cursor4.execute(get_flight_num, (ticket_id,))
+            result4 = cursor4.fetchone()
+            flight_num = result4['flight_num']
+
+        get_seats_taken = """
+                            SELECT COUNT(ticket_id) AS total_count
+                            FROM Purchase as p NATURAL JOIN Ticket as t
+                            WHERE t.flight_num = %s
+                            GROUP BY t.flight_num;                            
+                            """
+        
+        with conn.cursor() as cursor3:
+            cursor3.execute(get_seats_taken, (flight_num,))
+            result3 = cursor3.fetchone()
+            seats_taken = result3['total_count'] if result3 else 0 # this is the numerator
+
+        print("num_seats = ", num_seats)
+        print("airplane_id = ", airplane_id)
+        print("seats taken = ", seats_taken)
+
+        get_base_price = """
+                        SELECT ticket_base_price
+                        FROM Flight as f NATURAL JOIN Ticket as t
+                        WHERE t.ticket_id = %s
+                        """
+
+        with conn.cursor() as cursor4:
+            cursor4.execute(get_base_price, (ticket_id,))
+            result4 = cursor4.fetchone()
+            base_price = result4['ticket_base_price']
 
         current_datetime = datetime.now()
 
         customer_email = session.get("email")
         purchase_date = current_datetime.date()
         purchase_time = current_datetime.time()
-        ticket_sold_price = 10  
+        if seats_taken / num_seats >= 0.8:
+            ticket_sold_price = base_price * 1.25
+        else:
+            ticket_sold_price = base_price
         card_type = request.form.get('card_type')
         card_number = request.form.get('card_number')
         expiration_date = request.form.get('expiration_date')
@@ -145,6 +205,108 @@ def purchase_tickets(ticket_id):
         print(customer_email)
         print(purchase_date)
         print(purchase_time)
+        print(ticket_sold_price)
+        print(card_type)
+        print(card_number)
+        print(expiration_date)
+        print(first_name)
+        print(last_name)
+        print(email)
+
+        print("Form Data:", request.form)
+        
+        if not card_type or not card_number or not expiration_date or not first_name or not last_name or not email:
+            error_message = "All fields are required."
+            return render_template('purchase_tickets.html', ticket_id=ticket_id, error_message=error_message)
+
+    return render_template('purchase_tickets.html', ticket_sold_price=ticket_sold_price)
+
+
+@app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
+@customer_protected_route
+def purchase_tickets(ticket_id):
+    if request.method == 'POST':
+        print("ticket_id=", ticket_id)
+
+        get_airplane_id = """
+            SELECT airplane_id
+            FROM Ticket as t
+            WHERE t.ticket_id = %s
+        """
+        with conn.cursor() as cursor1:
+            cursor1.execute(get_airplane_id, (ticket_id,))
+            result1 = cursor1.fetchone()
+            airplane_id = result1['airplane_id']
+
+        # Get num_seats for the airplane
+        get_num_seats = """
+            SELECT num_seats
+            FROM Airplane as a
+            WHERE a.airplane_id = %s
+        """
+        with conn.cursor() as cursor2:
+            cursor2.execute(get_num_seats, (airplane_id,))
+            result2 = cursor2.fetchone()
+            num_seats = result2['num_seats']  # this is the denominator
+
+        get_flight_num = """
+                        SELECT flight_num
+                        FROM Flight as f NATURAL JOIN Ticket as t
+                        WHERE t.ticket_id = %s
+                        """
+
+        with conn.cursor() as cursor4:
+            cursor4.execute(get_flight_num, (ticket_id,))
+            result4 = cursor4.fetchone()
+            flight_num = result4['flight_num']
+
+        get_seats_taken = """
+                            SELECT COUNT(ticket_id) AS total_count
+                            FROM Purchase as p NATURAL JOIN Ticket as t
+                            WHERE t.flight_num = %s
+                            GROUP BY t.flight_num;                            
+                            """
+        
+        with conn.cursor() as cursor3:
+            cursor3.execute(get_seats_taken, (flight_num,))
+            result3 = cursor3.fetchone()
+            seats_taken = result3['total_count'] if result3 else 0 # this is the numerator
+
+        print("num_seats = ", num_seats)
+        print("airplane_id = ", airplane_id)
+        print("seats taken = ", seats_taken)
+
+        get_base_price = """
+                        SELECT ticket_base_price
+                        FROM Flight as f NATURAL JOIN Ticket as t
+                        WHERE t.ticket_id = %s
+                        """
+
+        with conn.cursor() as cursor4:
+            cursor4.execute(get_base_price, (ticket_id,))
+            result4 = cursor4.fetchone()
+            base_price = result4['ticket_base_price']
+
+        current_datetime = datetime.now()
+
+        customer_email = session.get("email")
+        purchase_date = current_datetime.date()
+        purchase_time = current_datetime.time()
+        if seats_taken / num_seats >= 0.8:
+            ticket_sold_price = base_price * 1.25
+        else:
+            ticket_sold_price = base_price
+        card_type = request.form.get('card_type')
+        card_number = request.form.get('card_number')
+        expiration_date = request.form.get('expiration_date')
+        first_name = request.form.get('first_name')
+        last_name = request.form.get('last_name')
+        email = request.form.get('email')
+
+        print(customer_email)
+        print(purchase_date)
+        print(purchase_time)
+        print(ticket_sold_price)
         print(card_type)
         print(card_number)
         print(expiration_date)
@@ -176,10 +338,8 @@ def purchase_tickets(ticket_id):
         # Commit the transaction
         conn.commit()
         conn.close()
-        return render_template('purchase_success.html', ticket_id=ticket_id, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
 
-    return render_template('purchase_tickets.html')
-
+    return render_template('purchase_success.html')
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
@@ -695,6 +855,7 @@ def add_flight():
 
             conn.commit()
             conn.close()
+        
             return render_template('flight_added_success.html')
     
     return render_template('add_flight.html')
