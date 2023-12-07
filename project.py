@@ -4,8 +4,8 @@ from flask import Flask, render_template, request, session, url_for, redirect
 from datetime import date
 from dateutil.relativedelta import relativedelta #pip install python-dateutil
 import pymysql.cursors
-import datetime
 from functools import wraps
+import datetime
 
 # Initialize the app from Flask
 app = Flask(__name__)
@@ -86,9 +86,9 @@ def search():
         
     return render_template('search.html', error=None)
 
-@app.route('/customer_purchase_ticket', methods=['GET', 'POST'])
-@customer_protected_route
-def customer_purchase_ticket():
+@app.route('/available_tickets', methods=['GET', 'POST'])
+def available_tickets():
+
     selected_ticket_id = request.form.get('selected_ticket_id')
     flight_num = request.form.get('flight_num')
     airline_name = request.form.get('airline_name')
@@ -116,7 +116,64 @@ def customer_purchase_ticket():
         cursor.execute(show_tickets_query, (flight_num, airline_name, departure_date, departure_time, airplane_id))
         tickets = cursor.fetchall()
 
-    return render_template('customer_purchase_ticket.html', tickets=tickets)
+    return render_template('available_tickets.html', tickets=tickets)
+
+@app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
+def purchase_tickets(ticket_id):
+    if request.method == 'POST':
+        print("ticket_id=", ticket_id)
+
+        current_datetime = datetime.now()
+
+        customer_email = session.get("email")
+        purchase_date = current_datetime.date()
+        purchase_time = current_datetime.time()
+        ticket_sold_price = 10  
+        card_type = request.form.get('card_type')
+        card_number = request.form.get('card_number')
+        expiration_date = request.form.get('expiration_date')
+        first_name = request.form.get('first_name')
+        last_name = request.form.get('last_name')
+        email = request.form.get('email')
+
+        print(customer_email)
+        print(purchase_date)
+        print(purchase_time)
+        print(card_type)
+        print(card_number)
+        print(expiration_date)
+        print(first_name)
+        print(last_name)
+        print(email)
+
+        print("Form Data:", request.form)
+        
+        if not card_type or not card_number or not expiration_date or not first_name or not last_name or not email:
+            error_message = "All fields are required."
+            return render_template('purchase_tickets.html', ticket_id=ticket_id, error_message=error_message)
+
+
+        # Use placeholders in the SQL query
+        purchase_insert = """
+            INSERT INTO Purchase VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            )
+        """
+
+        # Execute the query with the provided values
+        with conn.cursor() as cursor:
+            cursor.execute(purchase_insert, (
+                ticket_id, customer_email, purchase_date, purchase_time,
+                ticket_sold_price, card_type, card_number, expiration_date,
+                first_name, last_name, email
+            ))
+
+        # Commit the transaction
+        conn.commit()
+        conn.close()
+        return render_template('purchase_success.html')
+
+    return render_template('purchase_tickets.html')
 
 
 # Define route for CUSTOMER login
@@ -246,7 +303,7 @@ def staff_register_auth():
     cursor = conn.cursor()
 
     # executes query
-    query = 'SELECT * FROM Airline_Staff WHERE  staff_username= %s'
+    query = 'SELECT * FROM Airline_Staff WHERE staff_username= %s'
     cursor.execute(query, (username))
 
     # stores the results in a variable
@@ -460,102 +517,6 @@ def add_staff_email():
     cursor.close()
 
     return redirect(url_for('staff_home'))
-
-
-# @app.route('/search')
-# def select_flight():
-#     return render_template('select_flight.html', flights=flights)
-
-# @app.route('/purchase_ticket', methods=['POST'])
-# def customer_purchase():
-#     if request.method == 'POST':
-#         # Get the selected ticket_id from the form
-#         selected_ticket_id = request.form.get('ticket_id')
-
-#         # Filter tickets based on the selected ticket_id
-#         selected_tickets = [ticket for ticket in tickets if ticket['ticket_id'] == selected_ticket_id]
-
-#         return render_template('customer_purchase.html', tickets=selected_tickets)
-
-#     return redirect(url_for('select_flight'))
-
-# @app.route('/search', methods=['POST'])
-# def customer_purchase():
-#     if 'email' not in session:
-#         return redirect(url_for('customer_login'))
-    
-#     if request.method == 'POST':
-
-#         ticket_id = request.form.get('ticket_id')
-#         ticket_price = float(request.form.get('ticket_sold_price'))
-#         flight_num = request.form.get('flight_num')
-
-#         purchase_date = datetime.date.today()
-#         purchase_time = datetime.datetime.now().time()
-
-#         for flight in flights:
-#             if flight['ticket_id'] == ticket_id:
-#                 flight['status'] = 'sold'
-
-#         return render_template('purchase_success.html', purchase_data=purchase_data)
-
-#     return redirect(url_for('search'))
-
-# def customer_purchase():
-#     if 'email' not in session:
-#         return redirect(url_for('customer_login'))
-
-#     if request.method == 'POST':
-#         selected_one_way = request.form.get('selected_one_way')
-#         selected_return = request.form.get('selected_return')
-
-#         if selected_one_way and not selected_return:
-#             # Process one-way ticket purchase
-#             ticket_id = selected_one_way
-#             ticket_price = get_ticket_price(ticket_id)  # You need to implement this function
-#             flight_num = get_flight_num(ticket_id)  # You need to implement this function
-#             purchase_date = datetime.date.today()
-#             purchase_time = datetime.datetime.now().time()
-
-#             # Update the status or perform any other necessary actions
-#             update_ticket_status(ticket_id)  # You need to implement this function
-
-#             purchase_data = {
-#                 'ticket_id': ticket_id,
-#                 'ticket_price': ticket_price,
-#                 'flight_num': flight_num,
-#                 'purchase_date': purchase_date,
-#                 'purchase_time': purchase_time
-#             }
-
-#             return render_template('purchase_success.html', purchase_data=purchase_data)
-        
-#         elif selected_return and not selected_one_way:
-#             # Process return ticket purchase
-#             ticket_id = selected_return
-#             ticket_price = get_ticket_price(ticket_id)  # You need to implement this function
-#             flight_num = get_flight_num(ticket_id)  # You need to implement this function
-#             purchase_date = datetime.date.today()
-#             purchase_time = datetime.datetime.now().time()
-
-#             # Update the status or perform any other necessary actions
-#             update_ticket_status(ticket_id)  # You need to implement this function
-
-#             purchase_data = {
-#                 'ticket_id': ticket_id,
-#                 'ticket_price': ticket_price,
-#                 'flight_num': flight_num,
-#                 'purchase_date': purchase_date,
-#                 'purchase_time': purchase_time
-#             }
-
-#             return render_template('purchase_success.html', purchase_data=purchase_data)
-        
-#         # Redirect to search if no ticket is selected
-#         return redirect(url_for('search'))
-
-#     # Redirect to search if not a POST request
-#     return redirect(url_for('search'))
 
 @app.route('/staff_logout')
 def staff_logout():
