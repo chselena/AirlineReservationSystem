@@ -2,7 +2,7 @@
 # render_template sends back html files from templates folder
 from flask import Flask, render_template, request, session, url_for, redirect
 import pymysql.cursors
-from datetime import datetime
+import datetime
 
 # Initialize the app from Flask
 app = Flask(__name__)
