@@ -65,26 +65,23 @@ def search():
 
 @app.route('/customer_purchase_ticket')
 def customer_purchase_ticket():
-    flight_num = request.args.get('flight_num')
-    departure_date = request.args.get('departure_date')
-    departure_time = request.args.get('departure_time')
-    airline_name = 'your_airline_name'
-    airplane_id = 'your_airplane_id'
+    selected_ticket_id = request.args.get('selected_flight')
 
-    show_tickets_query = """
-        SELECT * FROM Ticket
-        NATURAL JOIN Flight
-        WHERE Flight.flight_num = %s
-        AND Flight.departure_date = %s
-        AND Flight.departure_time = %s
-        AND Flight.airline_name = %s
-        AND Flight.airplane_id = %s;
-    """    
+    print("Selected Ticket ID:", selected_ticket_id)
+
+
+    # Assuming selected_flight is a ticket_id, modify the query accordingly
+    show_tickets_query = "SELECT * FROM Ticket WHERE ticket_id = %s"
+
+    # Execute the query using your database connection
+    # Retrieve the ticket associated with the selected ticket_id
+    # Replace 'your_db_connection' with your actual database connection
     with conn.cursor() as cursor:
-        cursor.execute(show_tickets_query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
+        cursor.execute(show_tickets_query, (selected_ticket_id,))
         tickets = cursor.fetchall()
 
     return render_template('customer_purchase_ticket.html', tickets=tickets)
+
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
