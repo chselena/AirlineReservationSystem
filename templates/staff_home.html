@@ -2,8 +2,19 @@
 <head>
 </head>
 <body>
+
     <h1>Welcome Airline Staff: {{first_name}} {{last_name}} from {{airline_name}}</h1>
-     <a href="/add_staff_phone">Add Contact Phone Number</a></br>
+     <form action="/add_staff_phone" method="POST">
+        <input type="number" name="phone_number" placeholder="Phone Number" required />
+        <input type="submit" value="Add Phone Number" />
+    </form>
+
+    <form action="/add_staff_email" method="POST">
+        <input type="email" name="email" placeholder="email" required />
+        <input type="submit" value="Add Email" />
+    </form>
+
+    <a href="/add_flight"><button>Add Flight</button></a>
     <a href="/staff_logout">Logout</a>
 
 <h2>Search for Flights from {{airline_name}}</h2>

@@ -1,7 +1,11 @@
 # Import Flask Library
 # render_template sends back html files from templates folder
 from flask import Flask, render_template, request, session, url_for, redirect
+from datetime import date
+from dateutil.relativedelta import relativedelta #pip install python-dateutil
 import pymysql.cursors
+from datetime import datetime
+from functools import wraps
 
 # Initialize the app from Flask
 app = Flask(__name__)
@@ -9,10 +13,10 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='root',
+                       password='', # MAKE SURE TO CHANGE PASSWORD
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 8889, # MAKE SURE TO CHANGE PORT
+                       port= 3306, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -20,9 +24,167 @@ conn = pymysql.connect(host='localhost',
 def homepage():
     return render_template('homepage.html')
 
+# This is a decorator that will make the route only accessible to logged in users
+def customer_protected_route(route):
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if 'email' in session:
+            # let the user see the protected page
+            return route(*args, **kwargs)
+        else:
+            # otherwise redirect to unauthorized
+            return render_template('unauthorized.html')
+    return wrapper
+
+def staff_protected_route(route):
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if 'username' in session:
+            # let the user see the protected page
+            return route(*args, **kwargs)
+        else:
+            # otherwise redirect to unauthorized
+            return render_template('unauthorized.html')
+    return wrapper
+
+@app.route('/search', methods=['GET', 'POST'])
+def search():
+    if request.method == 'POST':
+        departure_airport = request.form["departure_airport"]
+        arrival_airport = request.form["arrival_airport"]
+        departure_date = request.form["departure_date"]
+
+        if request.form.get("search_one_way"):
+            with conn.cursor() as cursor:
+                query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                cursor.execute(query, (departure_airport, arrival_airport, departure_date))
+                flights = cursor.fetchall()
+
+            return render_template('search.html', flights={"departure": flights, "return": []})
+
+        elif request.form.get("search_round_trip"):
+            with conn.cursor() as cursor:
+                return_date = request.form.get("return_date")
+
+                # Fetch flights for the departure leg
+                departure_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                cursor.execute(departure_query, (departure_airport, arrival_airport, departure_date))
+                departure_flights = cursor.fetchall()
+
+                # Fetch flights for the return leg
+                return_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                if return_date > departure_date:
+                    cursor.execute(return_query, (arrival_airport, departure_airport, return_date))
+                    return_flights = cursor.fetchall()
+                else:
+                    return render_template('search.html', error='Please select a Return Date after the Departure Date')
+
+            # Combine both sets of flights for rendering
+            flights = {"departure": departure_flights, "return": return_flights}
+
+            return render_template('search.html', flights=flights)
+        
+    return render_template('search.html', error=None)
+
+@app.route('/available_tickets', methods=['GET', 'POST'])
+def available_tickets():
+
+    selected_ticket_id = request.form.get('selected_ticket_id')
+    flight_num = request.form.get('flight_num')
+    airline_name = request.form.get('airline_name')
+    departure_date = request.form.get('departure_date')
+    departure_time = request.form.get('departure_time')
+    airplane_id = request.form.get('airplane_id')
+
+    print("Selected Ticket ID:", selected_ticket_id)
+    print("Flight Number:", flight_num)
+    print("Airline Name:", airline_name)
+    print("Departure Date:", departure_date)
+    print("Departure Time:", departure_time)
+    
+
+    show_tickets_query = """ 
+                        SELECT * 
+                        FROM Ticket as t NATURAL JOIN Flight 
+                        WHERE t.flight_num = %s 
+                        AND t.airline_name = %s
+                        AND t.departure_date = %s
+                        AND t.departure_time = %s
+                        AND t.airplane_id = %s          
+                        """
+    
+    with conn.cursor() as cursor:
+        cursor.execute(show_tickets_query, (flight_num, airline_name, departure_date, departure_time, airplane_id))
+        tickets = cursor.fetchall()
+
+    return render_template('available_tickets.html', tickets=tickets)
+
+@app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
+@customer_protected_route
+def purchase_tickets(ticket_id):
+    if request.method == 'POST':
+        print("ticket_id=", ticket_id)
+
+        get_ticket_sold_price = """
+
+"""
+
+        current_datetime = datetime.now()
+
+        customer_email = session.get("email")
+        purchase_date = current_datetime.date()
+        purchase_time = current_datetime.time()
+        ticket_sold_price = 10  
+        card_type = request.form.get('card_type')
+        card_number = request.form.get('card_number')
+        expiration_date = request.form.get('expiration_date')
+        first_name = request.form.get('first_name')
+        last_name = request.form.get('last_name')
+        email = request.form.get('email')
+
+        print(customer_email)
+        print(purchase_date)
+        print(purchase_time)
+        print(card_type)
+        print(card_number)
+        print(expiration_date)
+        print(first_name)
+        print(last_name)
+        print(email)
+
+        print("Form Data:", request.form)
+        
+        if not card_type or not card_number or not expiration_date or not first_name or not last_name or not email:
+            error_message = "All fields are required."
+            return render_template('purchase_tickets.html', ticket_id=ticket_id, error_message=error_message)
+
+        # Use placeholders in the SQL query
+        purchase_insert = """
+            INSERT INTO Purchase VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            )
+        """
+
+        # Execute the query with the provided values
+        with conn.cursor() as cursor:
+            cursor.execute(purchase_insert, (
+                ticket_id, customer_email, purchase_date, purchase_time,
+                ticket_sold_price, card_type, card_number, expiration_date,
+                first_name, last_name, email
+            ))
+
+        # Commit the transaction
+        conn.commit()
+        conn.close()
+        return render_template('purchase_success.html', ticket_id=ticket_id, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
+
+    return render_template('purchase_tickets.html')
+
+
 # Define route for CUSTOMER login
 @app.route('/customer_login')
 def customer_login():
+    session['customer_logged_in'] = True
     return render_template('customer_login.html')
 
 # Define route for STAFF login
@@ -146,7 +308,7 @@ def staff_register_auth():
     cursor = conn.cursor()
 
     # executes query
-    query = 'SELECT * FROM Airline_Staff WHERE  staff_username= %s'
+    query = 'SELECT * FROM Airline_Staff WHERE staff_username= %s'
     cursor.execute(query, (username))
 
     # stores the results in a variable
@@ -176,6 +338,7 @@ def staff_register_auth():
 
 # Currently displays "Welcome Customer first_name last_name"
 @app.route('/customer_home')
+@customer_protected_route
 def customer_home():
     if ('email' in session):  # Check if 'email' is stored in the session
         email = session['email']
@@ -219,7 +382,10 @@ def customer_home():
             return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
 
 
-@app.route('/rate_comment')
+
+@app.route('/rate_comment', methods=['GET', 'POST'])
+@customer_protected_route
+
 def rate_comment():
     if ('email' in session):  # Check if 'email' is stored in the session
 
@@ -239,8 +405,10 @@ def rate_comment():
         return redirect(url_for('customer_home'))
 
 
+
 # Currently displays "Welcome Airline Staff: first_name last_name"
 @app.route('/staff_home', methods=['GET', 'POST'])
+@staff_protected_route
 def staff_home():
     username = session['username']
 
@@ -377,7 +545,160 @@ def add_staff_email():
     conn.commit()
     cursor.close()
 
+    return render_template('staff_home.html', first_name=first_name, last_name=last_name)
+
+@app.route('/track_spending_page')
+@customer_protected_route
+def track_spending_page():
+    email = session['email']
+
+    cursor1 = conn.cursor()
+
+    query = '''SELECT sum(ticket_sold_price) FROM Purchase 
+                   WHERE customer_email = %s AND YEAR(purchase_date) = YEAR(CURDATE());'''
+    cursor1.execute(query, (email))
+    money_spent_curr_year = cursor1.fetchone()
+    cursor1.close()
+
+    cursor2=conn.cursor()
+    # Calculate date range for the last 6 months
+    end_date = date.today()
+    start_date = end_date - relativedelta(months=6)
+
+    query_last_6_months = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+                                 FROM Purchase 
+                                 WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s 
+                                 GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
+    cursor2.execute(query_last_6_months, (email, start_date, end_date))
+    spending_last_6_months = cursor2.fetchall()
+    cursor2.close()
+
+    return render_template('spending.html', money_spent_curr_year=money_spent_curr_year,
+                           spending_last_6_months=spending_last_6_months)
+
+@app.route('/custom_date_range_spending', methods=['GET'])
+@customer_protected_route
+def custom_date_range_spending():
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    cursor = conn.cursor()
+    query_total_spent = '''SELECT SUM(ticket_sold_price) FROM Purchase 
+                           WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s;'''
+    cursor.execute(query_total_spent, (session['email'], start_date, end_date))
+    total_spent_custom_range = cursor.fetchone()
+
+    query_monthly_spending = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+                                   FROM Purchase WHERE customer_email = %s 
+                                   AND purchase_date BETWEEN %s AND %s 
+                                   GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
+    cursor.execute(query_monthly_spending, (session['email'], start_date, end_date))
+    monthly_spending_custom_range = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template('custom_date_range_spending.html', start_date=start_date, end_date=end_date,
+                           total_spent_custom_range=total_spent_custom_range,
+                           monthly_spending_custom_range=monthly_spending_custom_range)
+
+
+# Adds additional CUSTOMER phone
+@app.route('/add_customer_phone', methods=['POST'])
+@customer_protected_route
+def add_customer_phone():
+    email = session['email']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
+    cursor.execute(query, (email, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('customer_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_phone', methods=['POST'])
+@staff_protected_route
+def add_staff_phone():
+    username = session['username']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Phone VALUES(%s, %s)'
+    cursor.execute(query, (username, phone))
+
+    conn.commit()
+    cursor.close()
+
     return redirect(url_for('staff_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_email', methods=['POST'])
+@staff_protected_route
+def add_staff_email():
+    username = session['username']
+    email = request.form['email']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Email VALUES(%s, %s)'
+    cursor.execute(query, (username, email))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
+
+@app.route('/add_flight', methods=['GET','POST'])
+@staff_protected_route
+def add_flight():
+    username = session['username']
+    if request.method == "POST":
+        get_airline_name = """
+                        SELECT airline_name
+                        FROM Airline_Staff
+                        WHERE staff_username = %s
+                        """
+        with conn.cursor() as cursor:
+            cursor.execute(get_airline_name, (username,))
+            result = cursor.fetchone()
+
+        if result:
+            airline_name = result['airline_name']
+            flight_num = request.form.get('flight_num')
+            departure_date = request.form.get('departure_date')
+            departure_time = request.form.get('departure_time')
+            airplane_id = request.form.get('airplane_id')
+            departure_airport = request.form.get('departure_airport')
+            arrival_airport = request.form.get('arrival_airport')
+            arrival_date = request.form.get('arrival_date')
+            arrival_time = request.form.get('arrival_time')
+            ticket_base_price = request.form.get('ticket_base_price')
+            flight_status = request.form.get('flight_status')
+            
+            flight_insert = """
+                            INSERT INTO Flight VALUES (
+                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s         
+                            )
+                            """
+            
+            print("flight num: ", flight_num)
+            print("departure_date: ", departure_date)
+            
+            with conn.cursor() as cursor:
+                cursor.execute(flight_insert, (
+                    flight_num, departure_date, departure_time, airline_name,
+                    airplane_id, departure_airport, arrival_airport, arrival_date,
+                    arrival_time, ticket_base_price, flight_status
+                ))
+
+            conn.commit()
+            conn.close()
+            return render_template('flight_added_success.html')
+    
+    return render_template('add_flight.html')
+
 
 @app.route('/staff_logout')
 def staff_logout():
@@ -394,5 +715,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 8889, debug = True)
+    app.run('127.0.0.1', port = 5000, debug = True)
 # MAKE SURE TO CHANGE PORT

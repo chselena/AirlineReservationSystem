@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Flight Purchase</title>
+</head>
+<body>
+    <h1>Flight Purchase</h1>
+
+    <form action="/purchase_tickets/{{ ticket_id }}" method="POST">
+        <label for="card_type">Card Type:</label>
+        <select name="card_type" id="card_type" required>
+            <option value="credit">Credit</option>
+            <option value="debit">Debit</option>
+            <!-- Add other card types as needed -->
+        </select><br>
+    
+        <label for="card_number">Card Number:</label>
+        <input type="text" name="card_number" placeholder="Enter your card number" required><br>
+    
+        <label for="expiration_date">Expiration Date:</label>
+        <input type="date" name="expiration_date" id="expiration_date" required><br>
+
+        <label for="cvv">cvv:</label>
+        <input type="text" name="cvv" id="cvv" required><br>
+    
+        <label for="first_name">First Name:</label>
+        <input type="text" name="first_name" id="first_name" placeholder="Enter your first name" required><br>
+    
+        <label for="last_name">Last Name:</label>
+        <input type="text" name="last_name" id="last_name" placeholder="Enter your last name" required><br>
+    
+        <label for="email">Email:</label>
+        <input type="text" name="email" id="email" placeholder="Enter email to receive confirmation" required><br>
+    
+        <!-- Hidden fields for ticket_id and customer_email -->
+        <input type="hidden" name="ticket_id" value="{{ ticket_id }}">
+        <input type="hidden" name="customer_email" value="{{ customer_email }}">
+    
+        <input type="submit" value="Purchase Flight">
+    </form>
+    
+</body>
+</html>

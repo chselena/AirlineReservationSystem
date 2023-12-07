@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Flight Search</title>
+</head>
+<body>
+    <h1>Flight Search</h1>
+
+    <form action="/search" method="POST">
+        <label for="departure_airport">Departure Airport:</label>
+        <input type="text" name="departure_airport" id="departure_airport" placeholder="Departure Airport" required><br>
+
+        <label for="arrival_airport">Arrival Airport:</label>
+        <input type="text" name="arrival_airport" id="arrival_airport" placeholder="Arrival Airport" required><br>
+
+        <label for="departure_date">Departure Date:</label>
+        <input type="date" name="departure_date" id="departure_date" required><br>
+        
+        <label for="return_date">Return Date:</label>
+        <input type="date" name="return_date" id="return_date"><br>
+
+        <input type="submit" name="search_one_way" value="Search One Way">
+        <input type="submit" name="search_round_trip" value="Search Round Trip">
+    </form>
+
+    {% if flights %}
+        <h2>Search Results</h2>
+        {% if flights["departure"] %}
+            <h3>Flights One Way</h3>
+            <form action="/available_tickets" method="post">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Flight Number</th>                    
+                            <th>Airline Name</th>
+                            <th>Departure Date</th>
+                            <th>Departure Time</th>
+                            <th>Arrival Date</th>
+                            <th>Arrival Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for flight in flights["departure"] %}
+                            <tr>
+                                <td>{{ flight["flight_num"] }}</td>
+                                <td>{{ flight["airline_name"] }}</td>
+                                <td>{{ flight["departure_date"] }}</td>
+                                <td>{{ flight["departure_time"] }}</td>
+                                <td>{{ flight["arrival_date"] }}</td>
+                                <td>{{ flight["arrival_time"] }}</td>
+                                <td>
+                                    <form action="{{ url_for('available_tickets') }}" method="post">
+                                        <input type="hidden" name="selected_ticket_id" value="{{ flight['ticket_id'] }}">
+                                        <input type="hidden" name="flight_num" value="{{ flight['flight_num'] }}">
+                                        <input type="hidden" name="airline_name" value="{{ flight['airline_name'] }}">
+                                        <input type="hidden" name="departure_date" value="{{ flight['departure_date'] }}">
+                                        <input type="hidden" name="departure_time" value="{{ flight['departure_time'] }}">
+                                        <input type="hidden" name="airplane_id" value="{{ flight['airplane_id'] }}">
+                                        <button type="submit">View Available Tickets</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </form>
+        {% endif %}
+
+        {% if flights["return"] %}
+            <h3>Flights for Return Trip</h3>
+            <form action="/available_tickets" method="post">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Flight Number</th>
+                            <th>Airline Name</th>
+                            <th>Departure Date</th>
+                            <th>Departure Time</th>
+                            <th>Arrival Date</th>
+                            <th>Arrival Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for flight in flights["return"] %}
+                            <tr>
+                                <td>{{ flight["flight_num"] }}</td>
+                                <td>{{ flight["airline_name"] }}</td>
+                                <td>{{ flight["departure_date"] }}</td>
+                                <td>{{ flight["departure_time"] }}</td>
+                                <td>{{ flight["arrival_date"] }}</td>
+                                <td>{{ flight["arrival_time"] }}</td>
+                                <td>
+                                    <form action="{{ url_for('available_tickets') }}" method="post">
+                                        <input type="hidden" name="selected_ticket_id" value="{{ flight['ticket_id'] }}">
+                                        <input type="hidden" name="flight_num" value="{{ flight['flight_num'] }}">
+                                        <input type="hidden" name="airline_name" value="{{ flight['airline_name'] }}">
+                                        <input type="hidden" name="departure_date" value="{{ flight['departure_date'] }}">
+                                        <input type="hidden" name="departure_time" value="{{ flight['departure_time'] }}">
+                                        <input type="hidden" name="airplane_id" value="{{ flight['airplane_id'] }}">
+                                        <button type="submit">View Available Tickets</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </form>
+        {% endif %}
+    {% endif %}
+</body>
+</html>
