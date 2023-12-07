@@ -9,26 +9,25 @@
         <input type="submit" value="Add Phone Number" />
     </form>
 
-    <a href="/customer_logout">Logout</a>
+	<table>
+		<th>Flight Number</th>
+		<th>Departure Date</th>
+		<th>Departure Time</th>
+		<th>Airline Name</th>
+		<th>Airplane ID</th>
 
-<table>
-	<th>Flight Number</th>
-	<th>Departure Date</th>
-	<th>Departure Time</th>
-	<th>Airline Name</th>
-	<th>Airplane ID</th>
+	{% for line in flights %}
+		<tr>
+			<td>{{line['flight_num']}}</td>
+			<td>{{line['departure_date']}}</td>
+			<td>{{line['departure_time']}}</td>
+			<td>{{line['airline_name']}}</td>
+			<td>{{line['airplane_id']}}</td>
+		</tr>
+	{% endfor %}
+	</table>
 
-{% for line in flights %}
-	<tr>
-		<td>{{line['flight_num']}}</td>
-		<td>{{line['departure_date']}}</td>
-		<td>{{line['departure_time']}}</td>
-		<td>{{line['airline_name']}}</td>
-		<td>{{line['airplane_id']}}</td>
-	</tr>
-{% endfor %}
-
-</table>
-
+	<a href="/track_spending_page">Track My Spending</a><br>
+	<a href="/customer_logout">Logout</a>
 </body>
 </html>

@@ -1,6 +1,8 @@
 # Import Flask Library
 # render_template sends back html files from templates folder
 from flask import Flask, render_template, request, session, url_for, redirect
+from datetime import date
+from dateutil.relativedelta import relativedelta #pip install python-dateutil
 import pymysql.cursors
 
 # Initialize the app from Flask
@@ -234,6 +236,62 @@ def staff_home():
     last_name = staff_data['staff_lastname']
 
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
+
+@app.route('/track_spending_page')
+def track_spending_page():
+    email = session['email']
+
+    cursor1 = conn.cursor()
+
+    query = '''SELECT sum(ticket_sold_price) FROM Purchase 
+                   WHERE customer_email = %s AND YEAR(purchase_date) = YEAR(CURDATE());'''
+    cursor1.execute(query, (email))
+    money_spent_curr_year = cursor1.fetchone()
+    cursor1.close()
+
+    cursor2=conn.cursor()
+    # Calculate date range for the last 6 months
+    end_date = date.today()
+    start_date = end_date - relativedelta(months=6)
+
+    query_last_6_months = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+                                 FROM Purchase 
+                                 WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s 
+                                 GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
+    cursor2.execute(query_last_6_months, (email, start_date, end_date))
+    spending_last_6_months = cursor2.fetchall()
+    print (spending_last_6_months)
+    cursor2.close()
+
+    return render_template('spending.html', money_spent_curr_year=money_spent_curr_year,
+                           spending_last_6_months=spending_last_6_months)
+
+@app.route('/custom_date_range_spending', methods=['GET'])
+def custom_date_range_spending():
+    start_date = request.form['start_date']
+    end_date = request.form['end_date']
+
+    cursor = conn.cursor()
+
+    query_total_spent = '''SELECT SUM(ticket_sold_price) FROM Purchase 
+                           WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s;'''
+    cursor.execute(query_total_spent, (session['email'], start_date, end_date))
+    total_spent_custom_range = cursor.fetchone()[0]
+
+    query_month_wise_spending = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+                                   FROM Purchase WHERE customer_email = %s 
+                                   AND purchase_date BETWEEN %s AND %s 
+                                   GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
+    cursor.execute(query_month_wise_spending, (session['email'], start_date, end_date))
+    month_wise_spending_custom_range = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template('custom_date_range.html',
+                           total_spent_custom_range=total_spent_custom_range,
+                           month_wise_spending_custom_range=month_wise_spending_custom_range)
+
+
 
 # Adds additional CUSTOMER phone
 @app.route('/add_customer_phone', methods=['POST'])
