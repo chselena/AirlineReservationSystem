@@ -84,3 +84,18 @@ insert into Purchase values (20, 'sm@nyu.edu', '2023-01-10', '03:00:00', 982.30,
 -- Insert Had
 insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sm@nyu.edu', 5, 'comment1');
 insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sc@nyu.edu', 5, 'very nice flight');
+
+-- Insert Had
+insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sm@nyu.edu', 5, 'comment1');
+
+-- Insert Purchase (Sejuti)
+INSERT INTO Ticket (ticket_id, flight_num, departure_date, departure_time, airline_name, airplane_id)
+VALUES ('T1', 'B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1');
+INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
+VALUES ('T1', 'sm@nyu.edu','2023-12-04', '02:00:00', 250.75, 'Credit', '6011834050123', '2027-01-01', 'Sejuti', 'Mannan', 'sm@nyu.edu');
+
+INSERT INTO Ticket (ticket_id, flight_num, departure_date, departure_time, airline_name, airplane_id)
+VALUES ('T2', 'B12345', '2023-11-08', '9:00:00', 'Jet Blue', 'A380Plane1');
+INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
+VALUES ('T2', 'sm@nyu.edu','2023-11-11', '03:00:00', 400.00, 'Credit', '454792390243', '2029-06-27', 'Sejuti', 'Mannan', 'sm@nyu.edu');
+

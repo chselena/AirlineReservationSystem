@@ -30,9 +30,6 @@ def search():
         arrival_airport = request.form["arrival_airport"]
         departure_date = request.form["departure_date"]
 
-        if not departure_airport or not arrival_airport or not departure_date:
-            return render_template('search.html', error='Please fill in all fields.')
-
         if request.form.get("search_one_way"):
             with conn.cursor() as cursor:
                 query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
