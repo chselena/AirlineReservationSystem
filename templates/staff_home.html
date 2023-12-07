@@ -58,6 +58,17 @@
                     <button type="submit">View Customers</button>
                 </form>
             </td>
+            <td>
+                <form action="{{ url_for('view_flightratings') }}" method="post">
+                    <input type="hidden" name="flight_num" value="{{ line['flight_num'] }}">
+                    <input type="hidden" name="departure_date" value="{{ line['departure_date'] }}">
+                    <input type="hidden" name="departure_time" value="{{ line['departure_time'] }}">
+                    <input type="hidden" name="airline_name" value="{{ line['airline_name'] }}">
+                    <input type="hidden" name="airplane_id" value="{{ line['airplane_id'] }}">
+                    <input type="hidden" name="flight_status" value="{{ line['flight_status'] }}">
+                    <button type="submit">View Ratings</button>
+                </form>
+            </td>
         </tr>
     {% endfor %}
 </table>
