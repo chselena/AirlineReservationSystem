@@ -2,15 +2,17 @@
 <html>
 
 <head>
+
 </head>
 
 <body>
-    <h1>Air Ticket System Home</h1>
+{% if not message %}
 	<a href="/customer_login">Customer Login</a>
     <a href="/staff_login">Airline Staff Login</a> </br>
 	<a href="/customer_register">Customer Register</a>
     <a href="/staff_register">Airline Staff Register</a> </br>
-    <a href="/public_info">View Public Info</a>
+    <a href="/search">Search</a>
+{% endif %}
 </body>
 
 </html>

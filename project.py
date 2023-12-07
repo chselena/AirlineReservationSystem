@@ -11,16 +11,55 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='root',
+                       password='',
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 8889, # MAKE SURE TO CHANGE PORT
+                       port= 3306, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
 @app.route('/')
 def homepage():
     return render_template('homepage.html')
+
+@app.route('/search', methods=['GET', 'POST'])
+def search():
+    if request.method == 'POST':
+        departure_airport = request.form["departure_airport"]
+        arrival_airport = request.form["arrival_airport"]
+        departure_date = request.form["departure_date"]
+
+        if not departure_airport or not arrival_airport or not departure_date:
+            return render_template('search.html', error='Please fill in all fields.')
+
+        if request.form.get("search_one_way"):
+            with conn.cursor() as cursor:
+                query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                cursor.execute(query, (departure_airport, arrival_airport, departure_date))
+                flights = cursor.fetchall()
+
+            return render_template('search.html', flights={"departure": flights, "return": []})
+
+        elif request.form.get("search_round_trip"):
+            with conn.cursor() as cursor:
+                return_date = request.form.get("return_date")
+
+                # Fetch flights for the departure leg
+                departure_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                cursor.execute(departure_query, (departure_airport, arrival_airport, departure_date))
+                departure_flights = cursor.fetchall()
+
+                # Fetch flights for the return leg
+                return_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date = %s"
+                cursor.execute(return_query, (arrival_airport, departure_airport, return_date))
+                return_flights = cursor.fetchall()
+
+            # Combine both sets of flights for rendering
+            flights = {"departure": departure_flights, "return": return_flights}
+
+            return render_template('search.html', flights=flights)
+
+    return render_template('search.html', error=None)
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
@@ -194,18 +233,20 @@ def customer_home():
 
         # Customer case 1 (Selena's code starts here)
         cursor2 = conn.cursor()
-        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id 
+        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id, rate, comment 
                        FROM Had 
-                       WHERE departure_date < CURRENT_DATE() AND departure_time < CURRENT_TIME() AND customer_email = %s ORDER BY departure_date
+                       WHERE departure_date < CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time < CURRENT_TIME()) AND customer_email = %s ORDER BY departure_date
                 '''
         cursor2.execute(query, (email))
         data1 = cursor2.fetchall()
         if (data1): # shows previous flights
             for each in data1:
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                      each['airplane_id'])
+                      each['airplane_id'], each['rate'], each['comment'])
             cursor2.close()
-        else:
+            # Pass first name and last name to the template
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
+        else: #if no previous flights, shows the future flights list
             cursor3 = conn.cursor()
             query = '''SELECT * 
                         FROM Flight 
@@ -216,10 +257,28 @@ def customer_home():
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
                       each['airplane_id'])
             cursor3.close()
-            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data2)
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
 
-    # Pass first name and last name to the template
-    return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
+
+@app.route('/rate_comment', methods=['GET', 'POST'])
+def rate_comment():
+    if ('email' in session):  # Check if 'email' is stored in the session
+
+        cursor2 = conn.cursor()
+        flight_num = request.form['flight_num']
+        airline = request.form['airline_name']
+        rate = request.form['rate']
+        comment = request.form['comment']
+
+        rate_comment_query = '''UPDATE Had 
+            SET rate = %s, comment = %s
+            WHERE flight_num = %s AND airline_name = %s
+            '''
+        cursor2.execute(rate_comment_query, (rate, comment, flight_num, airline))
+        conn.commit()
+        cursor2.close()
+        return redirect(url_for('customer_home'))
+
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
@@ -353,5 +412,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 8889, debug = True)
+    app.run('127.0.0.1', port = 5000, debug = True)
 # MAKE SURE TO CHANGE PORT
