@@ -523,12 +523,54 @@ def add_staff_email():
 
     return redirect(url_for('staff_home'))
 
-
 @app.route('/add_flight', methods=['GET','POST'])
 @staff_protected_route
 def add_flight():
     username = session['username']
+    if request.method == "POST":
+        get_airline_name = """
+                        SELECT airline_name
+                        FROM Airline_Staff
+                        WHERE staff_username = %s
+                        """
+        with conn.cursor() as cursor:
+            cursor.execute(get_airline_name, (username,))
+            result = cursor.fetchone()
+
+        if result:
+            airline_name = result['airline_name']
+            flight_num = request.form.get('flight_num')
+            departure_date = request.form.get('departure_date')
+            departure_time = request.form.get('departure_time')
+            airplane_id = request.form.get('airplane_id')
+            departure_airport = request.form.get('departure_airport')
+            arrival_airport = request.form.get('arrival_airport')
+            arrival_date = request.form.get('arrival_date')
+            arrival_time = request.form.get('arrival_time')
+            ticket_base_price = request.form.get('ticket_base_price')
+            flight_status = request.form.get('flight_status')
+            
+            flight_insert = """
+                            INSERT INTO Flight VALUES (
+                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s         
+                            )
+                            """
+            
+            print("flight num: ", flight_num)
+            print("departure_date: ", departure_date)
+            
+            with conn.cursor() as cursor:
+                cursor.execute(flight_insert, (
+                    flight_num, departure_date, departure_time, airline_name,
+                    airplane_id, departure_airport, arrival_airport, arrival_date,
+                    arrival_time, ticket_base_price, flight_status
+                ))
+
+            conn.commit()
+            conn.close()
+            return render_template('flight_added_success.html')
     
+    return render_template('add_flight.html')
 
 
 @app.route('/staff_logout')
