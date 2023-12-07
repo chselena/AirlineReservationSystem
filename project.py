@@ -136,7 +136,7 @@ def customer_register_auth():
 def staff_register_auth():
     # grabs information from the forms
     username = request.form['username']
-    airline_name = None # Not in register form
+    airline_name = request.form['airline name'] # Not in register form
     password = request.form['password'] # HASH PASSWORD
     first_name = request.form['first name']
     last_name = request.form['last name']
@@ -219,7 +219,7 @@ def customer_home():
             return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
 
 
-@app.route('/rate_comment', methods=['GET', 'POST'])
+@app.route('/rate_comment')
 def rate_comment():
     if ('email' in session):  # Check if 'email' is stored in the session
 
@@ -239,51 +239,145 @@ def rate_comment():
         return redirect(url_for('customer_home'))
 
 
-# Currently displays "Welcome Airline Staff first_name last_name"
-@app.route('/staff_home')
+# Currently displays "Welcome Airline Staff: first_name last_name"
+@app.route('/staff_home', methods=['GET', 'POST'])
 def staff_home():
     username = session['username']
 
     cursor = conn.cursor()
-    query = 'SELECT staff_firstname, staff_lastname FROM Airline_Staff WHERE staff_username = %s'
+    query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
     cursor.execute(query, (username))
 
     staff_data = cursor.fetchone()
     cursor.close()
     first_name = staff_data['staff_firstname']
     last_name = staff_data['staff_lastname']
+    airline_name = staff_data['airline_name']
 
-    return render_template('staff_home.html', first_name=first_name, last_name=last_name)
+    #default show future flights within 30 days BTW CAN WE USE INTERVAL 30 DAY???????!!!!!!
+    cursor2 = conn.cursor()
+    query = '''SELECT *
+                FROM Flight
+                WHERE airline_name = %s
+                AND (
+                    (departure_date > CURRENT_DATE() AND departure_date <= DATE_ADD(CURRENT_DATE(), INTERVAL 30 DAY))
+                    OR (departure_date = CURRENT_DATE() AND departure_time >= CURRENT_TIME())
+                )
+                ORDER BY departure_date, departure_time; '''
+    cursor2.execute(query, (airline_name))
+    data = cursor2.fetchall()
+    for each in data:
+        print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
+        each['airplane_id'])
+    cursor2.close()
+    return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=data)
 
-# # Define route for additional CUSTOMER phone
-# @app.route('/customer_add_phone_page')
-# def customer_additional_phone_page():
-#     return render_template('additional_customer_phone.html')
-#
-# # Adds additional CUSTOMER phone
-# @app.route('/add_customer_phone', methods=['POST'])
-# def add_customer_phone():
-#     email = session['email']
-#     phone = request.form['phone_number']
-#     cursor = conn.cursor()
-#
-#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-#     cursor.execute(customer_contact_query, (email, phone))
-#
-#     return render_template('customer_home.html')
+@app.route('/flight_inrange', methods=['GET', 'POST'])
+def flight_inrange():
+    if ('username' in session): 
+        username = session['username']
+        cursor = conn.cursor()
+        query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
+        cursor.execute(query, (username))
 
-# Define route for additional STAFF phone
-# Can also have more than 1 email
-# @app.route('/add_staff_phone')
-# def add_staff_phone():
-#     email = request.form['email']
-#     phone = request.form['phone number']
-#     cursor = conn.cursor()
-#
-#     customer_contact_query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
-#     cursor.execute(customer_contact_query, (email, phone))
-#
-#     return render_template('customer_home.html')
+        staff_data = cursor.fetchone()
+        cursor.close()
+        first_name = staff_data['staff_firstname']
+        last_name = staff_data['staff_lastname']
+        airline_name = staff_data['airline_name']
+
+        if request.method == 'POST':
+            cursor3 = conn.cursor()
+            departure_airport = request.form["departure_airport"]
+            arrival_airport = request.form["arrival_airport"]
+            departure_date = request.form["departure_date"]
+            arrival_date = request.form["arrival_date"]
+            
+            search_query = ''' SELECT *
+                    FROM Flight
+                    WHERE airline_name = %s AND departure_airport = %s AND arrival_airport = %s
+                    AND (departure_date >= %s AND arrival_date <= %s)
+                    ORDER BY departure_date, departure_time'''
+            cursor3.execute(search_query, (airline_name, departure_airport, arrival_airport, departure_date, arrival_date))
+            flights = cursor3.fetchall()
+            cursor3.close
+            return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=flights)
+
+#view customers of a flight
+@app.route('/view_customers', methods=['GET', 'POST'])
+def view_customers():
+    print('i am in view customers method')
+    if ('username' in session): 
+        flight_num = request.form.get('flight_num')
+        departure_date = request.form.get('departure_date')
+        departure_time = request.form.get('departure_time')
+        airline_name = request.form.get('airline_name')
+        airplane_id = request.form.get('airplane_id')
+        print("Form Data:", flight_num, departure_date, departure_time, airline_name, airplane_id)
+
+        # Query to retrieve customers for a specific flight
+        query = '''
+            SELECT C.customer_email, C.first_name, C.last_name
+            FROM Purchase P JOIN Ticket T 
+            ON P.ticket_id = T.ticket_id JOIN Flight F 
+            ON T.flight_num = F.flight_num AND T.departure_date = F.departure_date AND T.departure_time = F.departure_time AND T.airline_name = F.airline_name AND T.airplane_id = F.airplane_id JOIN Customer C 
+            ON P.customer_email = C.customer_email 
+            WHERE F.flight_num = %s AND F.departure_date = %s AND F.departure_time = %s AND F.airline_name = %s AND F.airplane_id = %s
+        '''
+        with conn.cursor() as cursor:
+            cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
+            customers = cursor.fetchall()
+        cursor.close()
+        if (customers):
+            for each in customers:
+                print('hiiiii im hereeeeeeee')
+                print(each['customer_email'], each['first_name'], each['last_name'])
+        return render_template('view_customers.html', list_customers=customers, flight_num=flight_num) 
+
+# Adds additional CUSTOMER phone
+@app.route('/add_customer_phone', methods=['POST'])
+def add_customer_phone():
+    email = session['email']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Customer_contact VALUES(%s, %s)'
+    cursor.execute(query, (email, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('customer_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_phone', methods=['POST'])
+def add_staff_phone():
+    username = session['username']
+    phone = request.form['phone_number']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Phone VALUES(%s, %s)'
+    cursor.execute(query, (username, phone))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
+
+# Adds additional STAFF phone
+@app.route('/add_staff_email', methods=['POST'])
+def add_staff_email():
+    username = session['username']
+    email = request.form['email']
+    cursor = conn.cursor()
+
+    query = 'INSERT INTO Airline_Staff_Email VALUES(%s, %s)'
+    cursor.execute(query, (username, email))
+
+    conn.commit()
+    cursor.close()
+
+    return redirect(url_for('staff_home'))
 
 @app.route('/staff_logout')
 def staff_logout():
