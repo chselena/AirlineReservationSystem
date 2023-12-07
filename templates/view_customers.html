@@ -2,6 +2,11 @@
 <head>
 </head>
 <body>
+    {% if not flights %}
+    <h1>No Customers for Flight {{flight_num}}</h1>
+    {% endif %}
+    
+    {% if list_customers %}
     <h1>Customers for Flight {{flight_num}}</h1>
     <table>
         <thead>
@@ -21,6 +26,8 @@
             {% endfor %}
         </tbody>
     </table>
+    {% endif %}
+
 </body>
 </html>
 

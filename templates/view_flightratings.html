@@ -1,0 +1,56 @@
+<html>
+<head>
+</head>
+<body>
+    <h1>Flight {{flight_num}}</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Flight Number</th>
+                <th>Departure Date</th>
+                <th>Departure Time</th>
+                <th>Airline Name</th>
+                <th>Airplane ID</th>
+                <th>Average Rating</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in future_flights %}
+            <tr>
+                <td>{{ line['flight_num'] }}</td>
+                <td>{{ line['departure_date'] }}</td>
+                <td>{{ line['departure_time'] }}</td>
+                <td>{{ line['airline_name'] }}</td>
+                <td>{{ line['airplane_id'] }}</td>
+                <td>{{ line['average_rating'] }}</td>
+                <td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <table>
+
+            {% if results %}
+    </table>
+    <h2>Flight {{flight_num}}'s Ratings and Comments</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Rating</th>
+                <th>Comment</th>
+                <th>Customer Email</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in results %}
+            <tr>
+                <td>{{ line['rate'] }}</td>
+                <td>{{ line['comment'] }}</td>
+                <td>{{ line['customer_email'] }}</td>
+                <td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    <table>
+        {% endif %}
+</body>
+</html>
