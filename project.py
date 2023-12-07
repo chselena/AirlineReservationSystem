@@ -13,10 +13,10 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='root',
+                       password='', # MAKE SURE TO CHANGE PASSWORD
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 8889, # MAKE SURE TO CHANGE PORT
+                       port= 3306, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -101,6 +101,7 @@ def available_tickets():
     print("Airline Name:", airline_name)
     print("Departure Date:", departure_date)
     print("Departure Time:", departure_time)
+    
 
     show_tickets_query = """ 
                         SELECT * 
@@ -119,9 +120,14 @@ def available_tickets():
     return render_template('available_tickets.html', tickets=tickets)
 
 @app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
+@customer_protected_route
 def purchase_tickets(ticket_id):
     if request.method == 'POST':
         print("ticket_id=", ticket_id)
+
+        get_ticket_sold_price = """
+
+"""
 
         current_datetime = datetime.now()
 
@@ -152,7 +158,6 @@ def purchase_tickets(ticket_id):
             error_message = "All fields are required."
             return render_template('purchase_tickets.html', ticket_id=ticket_id, error_message=error_message)
 
-
         # Use placeholders in the SQL query
         purchase_insert = """
             INSERT INTO Purchase VALUES (
@@ -171,7 +176,7 @@ def purchase_tickets(ticket_id):
         # Commit the transaction
         conn.commit()
         conn.close()
-        return render_template('purchase_success.html')
+        return render_template('purchase_success.html', ticket_id=ticket_id, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
 
     return render_template('purchase_tickets.html')
 
@@ -518,6 +523,14 @@ def add_staff_email():
 
     return redirect(url_for('staff_home'))
 
+
+@app.route('/add_flight', methods=['GET','POST'])
+@staff_protected_route
+def add_flight():
+    username = session['username']
+    
+
+
 @app.route('/staff_logout')
 def staff_logout():
     session.pop('username')
@@ -533,5 +546,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 8889, debug = True)
+    app.run('127.0.0.1', port = 5000, debug = True)
 # MAKE SURE TO CHANGE PORT
