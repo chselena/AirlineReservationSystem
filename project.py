@@ -101,7 +101,7 @@ def purchase_tickets(ticket_id):
 
         current_datetime = datetime.now()
 
-        customer_email = session.get('email')
+        customer_email = session.get("email")
         purchase_date = current_datetime.date()
         purchase_time = current_datetime.time()
         ticket_sold_price = 10  
@@ -122,6 +122,13 @@ def purchase_tickets(ticket_id):
         print(last_name)
         print(email)
 
+        print("Form Data:", request.form)
+        
+        if not card_type or not card_number or not expiration_date or not first_name or not last_name or not email:
+            error_message = "All fields are required."
+            return render_template('purchase_tickets.html', ticket_id=ticket_id, error_message=error_message)
+
+
         # Use placeholders in the SQL query
         purchase_insert = """
             INSERT INTO Purchase VALUES (
@@ -139,8 +146,8 @@ def purchase_tickets(ticket_id):
 
         # Commit the transaction
         conn.commit()
-
-        # return render_template('purchase_success.html')
+        conn.close()
+        return render_template('purchase_success.html')
 
     return render_template('purchase_tickets.html')
 

@@ -6,7 +6,7 @@
 <body>
     <h1>Flight Purchase</h1>
 
-    <form action="/purchase_tickets" method="POST">
+    <form action="/purchase_tickets/{{ ticket_id }}" method="POST">
         <label for="card_type">Card Type:</label>
         <select name="card_type" id="card_type" required>
             <option value="visa">Visa</option>
