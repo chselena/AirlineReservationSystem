@@ -11,10 +11,10 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='',
+                       password='root',
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 3306, # MAKE SURE TO CHANGE PORT
+                       port= 8889, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -319,7 +319,6 @@ def track_spending_page():
                                  GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
     cursor2.execute(query_last_6_months, (email, start_date, end_date))
     spending_last_6_months = cursor2.fetchall()
-    print (spending_last_6_months)
     cursor2.close()
 
     return render_template('spending.html', money_spent_curr_year=money_spent_curr_year,
@@ -327,29 +326,27 @@ def track_spending_page():
 
 @app.route('/custom_date_range_spending', methods=['GET'])
 def custom_date_range_spending():
-    start_date = request.form['start_date']
-    end_date = request.form['end_date']
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
 
     cursor = conn.cursor()
-
     query_total_spent = '''SELECT SUM(ticket_sold_price) FROM Purchase 
                            WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s;'''
     cursor.execute(query_total_spent, (session['email'], start_date, end_date))
-    total_spent_custom_range = cursor.fetchone()[0]
+    total_spent_custom_range = cursor.fetchone()
 
-    query_month_wise_spending = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+    query_monthly_spending = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
                                    FROM Purchase WHERE customer_email = %s 
                                    AND purchase_date BETWEEN %s AND %s 
                                    GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
-    cursor.execute(query_month_wise_spending, (session['email'], start_date, end_date))
-    month_wise_spending_custom_range = cursor.fetchall()
+    cursor.execute(query_monthly_spending, (session['email'], start_date, end_date))
+    monthly_spending_custom_range = cursor.fetchall()
 
     cursor.close()
 
-    return render_template('custom_date_range.html',
+    return render_template('custom_date_range_spending.html', start_date=start_date, end_date=end_date,
                            total_spent_custom_range=total_spent_custom_range,
-                           month_wise_spending_custom_range=month_wise_spending_custom_range)
-
+                           monthly_spending_custom_range=monthly_spending_custom_range)
 
 
 # Adds additional CUSTOMER phone
@@ -412,5 +409,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 5000, debug = True)
+    app.run('127.0.0.1', port = 8889, debug = True)
 # MAKE SURE TO CHANGE PORT

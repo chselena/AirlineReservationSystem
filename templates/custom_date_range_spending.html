@@ -1,0 +1,31 @@
+<html>
+<head>
+</head>
+<body>
+    <h1> {{start_date}} {{end_date}}  Spending</h1>
+    <h2>Total Money Spent: {{ total_spent_custom_range['sum(ticket_sold_price)'] }}</h2>
+
+    <h2>Last 6 Months Spending</h2>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Year</th>
+                <th>Month</th>
+                <th>Total Money Spent</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in monthly_spending_custom_range %}
+            <tr>
+                <td>{{ row['MONTH(purchase_date)'] }}</td>
+                <td>{{ row['YEAR(purchase_date)'] }}</td>
+                <td>{{ row['SUM(ticket_sold_price)'] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <br>
+
+     <a href="{{ url_for('customer_home') }}">Go back</a>
+</body>
+</html>
