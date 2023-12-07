@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Ticket Details</title>
+</head>
+<body>
+    <h1>Ticket Details</h1>
+
+    {% if tickets %}
+        <h2>Ticket Information</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Ticket ID</th>
+                    <th>Flight Number</th>
+                    <th>Departure Date</th>
+                    <th>Departure Time</th>
+                    <th>Airline Name</th>
+                    <!-- Add other ticket-related columns as needed -->
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                    <tr>
+                        <td>{{ ticket["ticket_id"] }}</td>
+                        <td>{{ ticket["flight_num"] }}</td>
+                        <td>{{ ticket["departure_date"] }}</td>
+                        <td>{{ ticket["departure_time"] }}</td>
+                        <td>{{ ticket["airline_name"] }}</td>
+                        <!-- Add other ticket-related columns as needed -->
+                        <td>
+                            <form action="/purchase_ticket" method="post">
+                                <input type="hidden" name="ticket_id" value="{{ ticket['ticket_id'] }}">
+                                <button type="submit">Purchase Ticket</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No tickets available for the selected flight.</p>
+    {% endif %}
+
+</body>
+</html>
