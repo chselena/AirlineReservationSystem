@@ -124,7 +124,7 @@ insert into Ticket values (21, 'PVGJFK', '2023-12-15', '16:45:00', 'Jet Blue', '
 insert into Purchase values (21, 'sc@nyu.edu', '2023-10-10', '10:00:00', 1250.00, 'Debit', 1111222233334444, '2030-01-01', 'Selena', 'Cheung', 'sc@nyu.edu');
 
 -- Insert Had
-insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sm@nyu.edu', 5, 'comment1');
+insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'rw@nyu.edu', 5, 'comment1');
 insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sc@nyu.edu', 5, 'very nice flight');
 
 -- Insert Had
