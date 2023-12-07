@@ -5,6 +5,7 @@ from datetime import date
 from dateutil.relativedelta import relativedelta #pip install python-dateutil
 import pymysql.cursors
 import datetime
+from functools import wraps
 
 # Initialize the app from Flask
 app = Flask(__name__)
@@ -22,6 +23,29 @@ conn = pymysql.connect(host='localhost',
 @app.route('/')
 def homepage():
     return render_template('homepage.html')
+
+# This is a decorator that will make the route only accessible to logged in users
+def customer_protected_route(route):
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if 'email' in session:
+            # let the user see the protected page
+            return route(*args, **kwargs)
+        else:
+            # otherwise redirect to unauthorized
+            return render_template('unauthorized.html')
+    return wrapper
+
+def staff_protected_route(route):
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if 'username' in session:
+            # let the user see the protected page
+            return route(*args, **kwargs)
+        else:
+            # otherwise redirect to unauthorized
+            return render_template('unauthorized.html')
+    return wrapper
 
 @app.route('/search', methods=['GET', 'POST'])
 def search():
@@ -63,6 +87,7 @@ def search():
     return render_template('search.html', error=None)
 
 @app.route('/customer_purchase_ticket', methods=['GET', 'POST'])
+@customer_protected_route
 def customer_purchase_ticket():
     selected_ticket_id = request.form.get('selected_ticket_id')
     flight_num = request.form.get('flight_num')
@@ -251,6 +276,7 @@ def staff_register_auth():
 
 # Currently displays "Welcome Customer first_name last_name"
 @app.route('/customer_home')
+@customer_protected_route
 def customer_home():
     if ('email' in session):  # Check if 'email' is stored in the session
         email = session['email']
@@ -295,6 +321,7 @@ def customer_home():
 
 
 @app.route('/rate_comment', methods=['GET', 'POST'])
+@customer_protected_route
 def rate_comment():
     if ('email' in session):  # Check if 'email' is stored in the session
 
@@ -316,6 +343,7 @@ def rate_comment():
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
+@staff_protected_route
 def staff_home():
     username = session['username']
 
@@ -331,6 +359,7 @@ def staff_home():
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
 @app.route('/track_spending_page')
+@customer_protected_route
 def track_spending_page():
     email = session['email']
 
@@ -359,6 +388,7 @@ def track_spending_page():
                            spending_last_6_months=spending_last_6_months)
 
 @app.route('/custom_date_range_spending', methods=['GET'])
+@customer_protected_route
 def custom_date_range_spending():
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
@@ -385,6 +415,7 @@ def custom_date_range_spending():
 
 # Adds additional CUSTOMER phone
 @app.route('/add_customer_phone', methods=['POST'])
+@customer_protected_route
 def add_customer_phone():
     email = session['email']
     phone = request.form['phone_number']
@@ -400,6 +431,7 @@ def add_customer_phone():
 
 # Adds additional STAFF phone
 @app.route('/add_staff_phone', methods=['POST'])
+@staff_protected_route
 def add_staff_phone():
     username = session['username']
     phone = request.form['phone_number']
@@ -415,6 +447,7 @@ def add_staff_phone():
 
 # Adds additional STAFF phone
 @app.route('/add_staff_email', methods=['POST'])
+@staff_protected_route
 def add_staff_email():
     username = session['username']
     email = request.form['email']
