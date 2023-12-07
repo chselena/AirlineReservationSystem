@@ -13,10 +13,10 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='', # MAKE SURE TO CHANGE PASSWORD
+                       password='root', # MAKE SURE TO CHANGE PASSWORD
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 3306, # MAKE SURE TO CHANGE PORT
+                       port= 8889, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -573,6 +573,49 @@ def add_flight():
     return render_template('add_flight.html')
 
 
+@app.route('/change_flight_status_page')
+@staff_protected_route
+def change_flight_status_page():
+    return render_template('change_flight_status_page.html')
+
+@app.route('/change_flight_status', methods=['POST'])
+def change_flight_status():
+    flight_num = request.form['flight_num']
+    departure_date = request.form['departure_date']
+    departure_time = request.form['departure_time']
+    departure_time = departure_time + ':00' # Convert so SQL can understand
+
+    airline_name = request.form['airline_name']
+    airplane_id = request.form['airplane_id']
+    new_flight_status = request.form['new_flight_status']
+    print(departure_time)
+
+    # Retrieve flight from the database
+    cursor = conn.cursor()
+    query = '''SELECT flight_status FROM Flight 
+               WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+               AND airline_name = %s AND airplane_id = %s'''
+    cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
+    flight = cursor.fetchone()
+    current_flight_status = flight['flight_status'] if flight else None
+    cursor.close()
+
+    # Change status if flight exists
+    if current_flight_status is not None:
+        cursor = conn.cursor()
+        update_query = '''UPDATE Flight SET flight_status = %s 
+                          WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+                          AND airline_name = %s AND airplane_id = %s'''
+        cursor.execute(update_query, (new_flight_status, flight_num, departure_date, departure_time, airline_name, airplane_id))
+        conn.commit()
+        cursor.close()
+        # ADD SUCCESS MESSAGE IF POSSIBLE
+        return redirect(url_for('staff_home'))
+    else:
+        error_message = "Flight not found"
+        return render_template('change_flight_status_page.html', error_message=error_message)
+
+
 @app.route('/staff_logout')
 def staff_logout():
     session.pop('username')
@@ -588,5 +631,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 5000, debug = True)
+    app.run('127.0.0.1', port = 8889, debug = True)
 # MAKE SURE TO CHANGE PORT
