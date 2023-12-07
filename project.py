@@ -28,7 +28,7 @@ def homepage():
 def customer_protected_route(route):
     @wraps(route)
     def wrapper(*args, **kwargs):
-        if 'email' in session:
+        if session.get('email'):
             # let the user see the protected page
             return route(*args, **kwargs)
         else:
@@ -120,107 +120,6 @@ def available_tickets():
         tickets = cursor.fetchall()
 
     return render_template('available_tickets.html', tickets=tickets)
-
-@app.route('/purchase_tickets_page/<int:ticket_id>', methods=['GET'])
-@customer_protected_route
-def purchase_tickets_page(ticket_id):
-    if request.method == 'POST':
-        print("ticket_id=", ticket_id)
-
-        get_airplane_id = """
-            SELECT airplane_id
-            FROM Ticket as t
-            WHERE t.ticket_id = %s
-        """
-        with conn.cursor() as cursor1:
-            cursor1.execute(get_airplane_id, (ticket_id,))
-            result1 = cursor1.fetchone()
-            airplane_id = result1['airplane_id']
-
-        # Get num_seats for the airplane
-        get_num_seats = """
-            SELECT num_seats
-            FROM Airplane as a
-            WHERE a.airplane_id = %s
-        """
-        with conn.cursor() as cursor2:
-            cursor2.execute(get_num_seats, (airplane_id,))
-            result2 = cursor2.fetchone()
-            num_seats = result2['num_seats']  # this is the denominator
-
-        get_flight_num = """
-                        SELECT flight_num
-                        FROM Flight as f NATURAL JOIN Ticket as t
-                        WHERE t.ticket_id = %s
-                        """
-
-        with conn.cursor() as cursor4:
-            cursor4.execute(get_flight_num, (ticket_id,))
-            result4 = cursor4.fetchone()
-            flight_num = result4['flight_num']
-
-        get_seats_taken = """
-                            SELECT COUNT(ticket_id) AS total_count
-                            FROM Purchase as p NATURAL JOIN Ticket as t
-                            WHERE t.flight_num = %s
-                            GROUP BY t.flight_num;                            
-                            """
-        
-        with conn.cursor() as cursor3:
-            cursor3.execute(get_seats_taken, (flight_num,))
-            result3 = cursor3.fetchone()
-            seats_taken = result3['total_count'] if result3 else 0 # this is the numerator
-
-        print("num_seats = ", num_seats)
-        print("airplane_id = ", airplane_id)
-        print("seats taken = ", seats_taken)
-
-        get_base_price = """
-                        SELECT ticket_base_price
-                        FROM Flight as f NATURAL JOIN Ticket as t
-                        WHERE t.ticket_id = %s
-                        """
-
-        with conn.cursor() as cursor4:
-            cursor4.execute(get_base_price, (ticket_id,))
-            result4 = cursor4.fetchone()
-            base_price = result4['ticket_base_price']
-
-        current_datetime = datetime.now()
-
-        customer_email = session.get("email")
-        purchase_date = current_datetime.date()
-        purchase_time = current_datetime.time()
-        if seats_taken / num_seats >= 0.8:
-            ticket_sold_price = base_price * 1.25
-        else:
-            ticket_sold_price = base_price
-        card_type = request.form.get('card_type')
-        card_number = request.form.get('card_number')
-        expiration_date = request.form.get('expiration_date')
-        first_name = request.form.get('first_name')
-        last_name = request.form.get('last_name')
-        email = request.form.get('email')
-
-        print(customer_email)
-        print(purchase_date)
-        print(purchase_time)
-        print(ticket_sold_price)
-        print(card_type)
-        print(card_number)
-        print(expiration_date)
-        print(first_name)
-        print(last_name)
-        print(email)
-
-        print("Form Data:", request.form)
-        
-        if not card_type or not card_number or not expiration_date or not first_name or not last_name or not email:
-            error_message = "All fields are required."
-            return render_template('purchase_tickets.html', ticket_id=ticket_id, error_message=error_message)
-
-    return render_template('purchase_tickets.html', ticket_sold_price=ticket_sold_price)
-
 
 @app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
 @customer_protected_route
@@ -339,7 +238,8 @@ def purchase_tickets(ticket_id):
         conn.commit()
         conn.close()
 
-    return render_template('purchase_success.html')
+
+    return render_template('purchase_success.html', ticket_id=ticket_id, ticket_sold_price=ticket_sold_price, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
@@ -547,7 +447,6 @@ def customer_home():
 
 @app.route('/rate_comment', methods=['GET', 'POST'])
 @customer_protected_route
-
 def rate_comment():
     email = session['email']
     print('imhere', email)
@@ -662,6 +561,7 @@ def view_customers():
                 print('hiiiii im hereeeeeeee')
                 print(each['customer_email'], each['first_name'], each['last_name'])
         return render_template('view_customers.html', list_customers=customers, flight_num=flight_num) 
+
 
 #staff: view rating and comments of a specific flight
 @app.route('/view_flightratings', methods=['GET', 'POST'])
@@ -852,6 +752,54 @@ def add_flight():
             return render_template('flight_added_success.html')
     
     return render_template('add_flight.html')
+
+
+@app.route('/add_airplane', methods=['GET','POST'])
+@staff_protected_route
+def add_airplane():
+    username = session['username']
+    if request.method == "POST":
+        get_airline_name = """
+                        SELECT airline_name
+                        FROM Airline_Staff
+                        WHERE staff_username = %s
+                        """
+        with conn.cursor() as cursor:
+            cursor.execute(get_airline_name, (username,))
+            result = cursor.fetchone()
+
+        if result:
+            airplane_id = request.form.get('airplane_id')
+            airline_name = result['airline_name']
+            num_seats = request.form.get('num_seats')
+            manufacturing_company = request.form.get('manufacturing_company')
+            model_num = request.form.get('model_num')
+            manufacturing_date = request.form.get('manufacturing_date')
+            
+            plane_insert = """
+                            INSERT INTO Airplane VALUES (
+                            %s, %s, %s, %s, %s, %s 
+                            )
+                            """
+            print(airplane_id)
+            print(airline_name)
+            print(num_seats)
+            print(manufacturing_company)
+            print(model_num)
+            print(manufacturing_date)
+
+            with conn.cursor() as cursor2:
+                cursor2.execute(plane_insert, (
+                    airplane_id, airline_name, num_seats, manufacturing_company,
+                    model_num, manufacturing_date
+                ))
+
+            conn.commit()
+            conn.close()
+        
+        return render_template('airplane_added_success.html')
+    
+    return render_template('add_airplane.html')
 
 
 @app.route('/staff_logout')

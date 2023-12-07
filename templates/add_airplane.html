@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Add Airplane</title>
+</head>
+<body>
+    <h1>Add Plane Here:</h1>
+
+    <form action="/add_airplane" method="POST">
+        <label for="airplane_id">Airplane ID:</label>
+        <input type="text" name="airplane_id" id="airplane_id" placeholder="Enter airplane ID" required><br>
+
+        <label for="num_seats">Number of Seats:</label>
+        <input type="number" name="num_seats" id="num_seats"required><br>
+
+        <label for="manufacturing_company">Manufacturing Company:</label>
+        <input type="text" name="manufacturing_company" id="manufacturing_company" placeholder="Enter manufacturing company" required><br>
+
+        <label for="model_num">Model Number:</label>
+        <input type="text" name="model_num" id="model_num" required><br>
+        
+        <label for="manufacturing_date">Manufacturing Date:</label>
+        <input type="date" name="manufacturing_date" id="manufacturing_date"><br>
+
+        <input type="submit" value="Add Plane">
+    </form>
+    
+</body>
+</html>
