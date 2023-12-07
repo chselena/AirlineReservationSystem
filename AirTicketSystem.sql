@@ -118,7 +118,7 @@ create table Purchase (
     purchase_time       time,
     ticket_sold_price   numeric(7,2),
     card_type           varchar(15),
-    card_number         numeric(16,0),
+    card_number         varchar(20),
     expiration_date     date,
     first_name          varchar(20),
     last_name           varchar(20),

@@ -1,8 +1,11 @@
 # Import Flask Library
 # render_template sends back html files from templates folder
 from flask import Flask, render_template, request, session, url_for, redirect
+from datetime import date
+from dateutil.relativedelta import relativedelta #pip install python-dateutil
 import pymysql.cursors
-import datetime
+from datetime import datetime
+from functools import wraps
 
 # Initialize the app from Flask
 app = Flask(__name__)
@@ -10,10 +13,10 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='',
+                       password='root',
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 3306, # MAKE SURE TO CHANGE PORT
+                       port= 8889, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -21,15 +24,35 @@ conn = pymysql.connect(host='localhost',
 def homepage():
     return render_template('homepage.html')
 
+# This is a decorator that will make the route only accessible to logged in users
+def customer_protected_route(route):
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if 'email' in session:
+            # let the user see the protected page
+            return route(*args, **kwargs)
+        else:
+            # otherwise redirect to unauthorized
+            return render_template('unauthorized.html')
+    return wrapper
+
+def staff_protected_route(route):
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if 'username' in session:
+            # let the user see the protected page
+            return route(*args, **kwargs)
+        else:
+            # otherwise redirect to unauthorized
+            return render_template('unauthorized.html')
+    return wrapper
+
 @app.route('/search', methods=['GET', 'POST'])
 def search():
     if request.method == 'POST':
         departure_airport = request.form["departure_airport"]
         arrival_airport = request.form["arrival_airport"]
         departure_date = request.form["departure_date"]
-
-        if not departure_airport or not arrival_airport or not departure_date:
-            return render_template('search.html', error='Please fill in all fields.')
 
         if request.form.get("search_one_way"):
             with conn.cursor() as cursor:
@@ -65,6 +88,7 @@ def search():
 
 @app.route('/available_tickets', methods=['GET', 'POST'])
 def available_tickets():
+
     selected_ticket_id = request.form.get('selected_ticket_id')
     flight_num = request.form.get('flight_num')
     airline_name = request.form.get('airline_name')
@@ -309,6 +333,7 @@ def staff_register_auth():
 
 # Currently displays "Welcome Customer first_name last_name"
 @app.route('/customer_home')
+@customer_protected_route
 def customer_home():
     if ('email' in session):  # Check if 'email' is stored in the session
         email = session['email']
@@ -325,18 +350,20 @@ def customer_home():
 
         # Customer case 1 (Selena's code starts here)
         cursor2 = conn.cursor()
-        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id 
+        query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id, rate, comment 
                        FROM Had 
-                       WHERE departure_date < CURRENT_DATE() AND departure_time < CURRENT_TIME() AND customer_email = %s ORDER BY departure_date
+                       WHERE departure_date < CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time < CURRENT_TIME()) AND customer_email = %s ORDER BY departure_date
                 '''
         cursor2.execute(query, (email))
         data1 = cursor2.fetchall()
         if (data1): # shows previous flights
             for each in data1:
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                      each['airplane_id'])
+                      each['airplane_id'], each['rate'], each['comment'])
             cursor2.close()
-        else:
+            # Pass first name and last name to the template
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
+        else: #if no previous flights, shows the future flights list
             cursor3 = conn.cursor()
             query = '''SELECT * 
                         FROM Flight 
@@ -347,13 +374,33 @@ def customer_home():
                 print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
                       each['airplane_id'])
             cursor3.close()
-            return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data2)
+            return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
 
-    # Pass first name and last name to the template
-    return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
+
+@app.route('/rate_comment', methods=['GET', 'POST'])
+@customer_protected_route
+def rate_comment():
+    if ('email' in session):  # Check if 'email' is stored in the session
+
+        cursor2 = conn.cursor()
+        flight_num = request.form['flight_num']
+        airline = request.form['airline_name']
+        rate = request.form['rate']
+        comment = request.form['comment']
+
+        rate_comment_query = '''UPDATE Had 
+            SET rate = %s, comment = %s
+            WHERE flight_num = %s AND airline_name = %s
+            '''
+        cursor2.execute(rate_comment_query, (rate, comment, flight_num, airline))
+        conn.commit()
+        cursor2.close()
+        return redirect(url_for('customer_home'))
+
 
 # Currently displays "Welcome Airline Staff first_name last_name"
 @app.route('/staff_home')
+@staff_protected_route
 def staff_home():
     username = session['username']
 
@@ -368,8 +415,64 @@ def staff_home():
 
     return render_template('staff_home.html', first_name=first_name, last_name=last_name)
 
+@app.route('/track_spending_page')
+@customer_protected_route
+def track_spending_page():
+    email = session['email']
+
+    cursor1 = conn.cursor()
+
+    query = '''SELECT sum(ticket_sold_price) FROM Purchase 
+                   WHERE customer_email = %s AND YEAR(purchase_date) = YEAR(CURDATE());'''
+    cursor1.execute(query, (email))
+    money_spent_curr_year = cursor1.fetchone()
+    cursor1.close()
+
+    cursor2=conn.cursor()
+    # Calculate date range for the last 6 months
+    end_date = date.today()
+    start_date = end_date - relativedelta(months=6)
+
+    query_last_6_months = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+                                 FROM Purchase 
+                                 WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s 
+                                 GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
+    cursor2.execute(query_last_6_months, (email, start_date, end_date))
+    spending_last_6_months = cursor2.fetchall()
+    cursor2.close()
+
+    return render_template('spending.html', money_spent_curr_year=money_spent_curr_year,
+                           spending_last_6_months=spending_last_6_months)
+
+@app.route('/custom_date_range_spending', methods=['GET'])
+@customer_protected_route
+def custom_date_range_spending():
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    cursor = conn.cursor()
+    query_total_spent = '''SELECT SUM(ticket_sold_price) FROM Purchase 
+                           WHERE customer_email = %s AND purchase_date BETWEEN %s AND %s;'''
+    cursor.execute(query_total_spent, (session['email'], start_date, end_date))
+    total_spent_custom_range = cursor.fetchone()
+
+    query_monthly_spending = '''SELECT MONTH(purchase_date), YEAR(purchase_date), SUM(ticket_sold_price) 
+                                   FROM Purchase WHERE customer_email = %s 
+                                   AND purchase_date BETWEEN %s AND %s 
+                                   GROUP BY YEAR(purchase_date), MONTH(purchase_date);'''
+    cursor.execute(query_monthly_spending, (session['email'], start_date, end_date))
+    monthly_spending_custom_range = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template('custom_date_range_spending.html', start_date=start_date, end_date=end_date,
+                           total_spent_custom_range=total_spent_custom_range,
+                           monthly_spending_custom_range=monthly_spending_custom_range)
+
+
 # Adds additional CUSTOMER phone
 @app.route('/add_customer_phone', methods=['POST'])
+@customer_protected_route
 def add_customer_phone():
     email = session['email']
     phone = request.form['phone_number']
@@ -385,6 +488,7 @@ def add_customer_phone():
 
 # Adds additional STAFF phone
 @app.route('/add_staff_phone', methods=['POST'])
+@staff_protected_route
 def add_staff_phone():
     username = session['username']
     phone = request.form['phone_number']
@@ -400,6 +504,7 @@ def add_staff_phone():
 
 # Adds additional STAFF phone
 @app.route('/add_staff_email', methods=['POST'])
+@staff_protected_route
 def add_staff_email():
     username = session['username']
     email = request.form['email']
@@ -428,5 +533,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 5000, debug = True)
+    app.run('127.0.0.1', port = 8889, debug = True)
 # MAKE SURE TO CHANGE PORT

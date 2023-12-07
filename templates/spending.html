@@ -1,0 +1,42 @@
+<html>
+<head>
+</head>
+<body>
+    <h1>My Spending</h1>
+    <h2>Total Money Spent This Year: {{ money_spent_curr_year['sum(ticket_sold_price)'] }}</h2>
+
+    <h2>Last 6 Months Spending</h2>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Year</th>
+                <th>Month</th>
+                <th>Total Money Spent</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in spending_last_6_months %}
+            <tr>
+                <td>{{ row['MONTH(purchase_date)'] }}</td>
+                <td>{{ row['YEAR(purchase_date)'] }}</td>
+                <td>{{ row['SUM(ticket_sold_price)'] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <br>
+
+    <h2>Spending For Custom Date Range</h2>
+    <form action="/custom_date_range_spending" method="GET">
+        <label for="start_date">Start Date:</label>
+        <input type="date" id="start_date" name="start_date">
+
+        <label for="end_date">End Date:</label>
+        <input type="date" id="end_date" name="end_date">
+
+        <input type="submit" value="Submit Date Range">
+    </form>
+
+     <a href="{{ url_for('customer_home') }}">Go back</a>
+</body>
+</html>
