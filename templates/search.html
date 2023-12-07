@@ -27,58 +27,77 @@
         <h2>Search Results</h2>
         {% if flights["departure"] %}
             <h3>Flights One Way</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Flight Number</th>                    
-                        <th>Airline Name</th>
-                        <th>Departure Date</th>
-                        <th>Departure Time</th>
-                        <th>Arrival Date</th>
-                        <th>Arrival Time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for flight in flights["departure"] %}
+            <form action="/purchase_ticket" method="post">
+                <table>
+                    <thead>
                         <tr>
-                            <td>{{ flight["flight_num"] }}</td>
-                            <td>{{ flight["airline_name"] }}</td>
-                            <td>{{ flight["departure_date"] }}</td>
-                            <td>{{ flight["departure_time"] }}</td>
-                            <td>{{ flight["arrival_date"] }}</td>
-                            <td>{{ flight["arrival_time"] }}</td>
+                            <th>Select</th>
+                            <th>Flight Number</th>                    
+                            <th>Airline Name</th>
+                            <th>Departure Date</th>
+                            <th>Departure Time</th>
+                            <th>Arrival Date</th>
+                            <th>Arrival Time</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for flight in flights["departure"] %}
+                            <tr>
+                                <td>
+                                    <input type="radio" name="selected_one_way" value="{{ flight['ticket_id'] }}">
+                                </td>
+                                <td>{{ flight["flight_num"] }}</td>
+                                <td>{{ flight["airline_name"] }}</td>
+                                <td>{{ flight["departure_date"] }}</td>
+                                <td>{{ flight["departure_time"] }}</td>
+                                <td>{{ flight["arrival_date"] }}</td>
+                                <td>{{ flight["arrival_time"] }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if flights["return"] %}
+                {% else %}
+                <a href="{{ url_for('customer_purchase_ticket', selected_flight=flight) }}">
+                    <button type="button">Purchase One Way Flight</button>
+                </a>
+                {% endif %}
+            </form>
         {% endif %}
 
         {% if flights["return"] %}
             <h3>Flights for Return Trip</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Flight Number</th>
-                        <th>Airline Name</th>
-                        <th>Departure Date</th>
-                        <th>Departure Time</th>
-                        <th>Arrival Date</th>
-                        <th>Arrival Time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for flight in flights["return"] %}
+            <form action="/purchase_ticket" method="post">
+                <table>
+                    <thead>
                         <tr>
-                            <td>{{ flight["flight_num"] }}</td>
-                            <td>{{ flight["airline_name"] }}</td>
-                            <td>{{ flight["departure_date"] }}</td>
-                            <td>{{ flight["departure_time"] }}</td>
-                            <td>{{ flight["arrival_date"] }}</td>
-                            <td>{{ flight["arrival_time"] }}</td>
+                            <th>Select</th>
+                            <th>Flight Number</th>
+                            <th>Airline Name</th>
+                            <th>Departure Date</th>
+                            <th>Departure Time</th>
+                            <th>Arrival Date</th>
+                            <th>Arrival Time</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for flight in flights["return"] %}
+                            <tr>
+                                <td>
+                                    <input type="radio" name="selected_return" value="{{ flight['ticket_id'] }}">
+                                </td>
+                                <td>{{ flight["flight_num"] }}</td>
+                                <td>{{ flight["airline_name"] }}</td>
+                                <td>{{ flight["departure_date"] }}</td>
+                                <td>{{ flight["departure_time"] }}</td>
+                                <td>{{ flight["arrival_date"] }}</td>
+                                <td>{{ flight["arrival_time"] }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <button type="submit">Purchase Return Flights</button>
+            </form>
         {% endif %}
     {% endif %}
 </body>
