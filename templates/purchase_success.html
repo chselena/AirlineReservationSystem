@@ -11,17 +11,20 @@
     <h2>Purchase Details</h2>
     <ul>
         <li><strong>Ticket ID:</strong> {{ ticket_id }}</li>
-        <li><strong>Customer Email:</strong> {{ customer_email }}</li>
         <li><strong>Purchase Date:</strong> {{ purchase_date }}</li>
         <li><strong>Purchase Time:</strong> {{ purchase_time }}</li>
-        <li><strong>Card Type:</strong> {{ card_type }}</li>
-        <li><strong>Card Number:</strong> {{ card_number }}</li>
-        <li><strong>Expiration Date:</strong> {{ expiration_date }}</li>
+        <li><strong>Card Used in Purchase:</strong> {{ card_type }}</li>
         <li><strong>First Name:</strong> {{ first_name }}</li>
         <li><strong>Last Name:</strong> {{ last_name }}</li>
         <li><strong>Email:</strong> {{ email }}</li>
     </ul>
 
     <p>Safe travels, and we hope you enjoy your flight!</p>
+    <p>
+        <a href="/">Back to homepage</a>
+    </p>
+    <p>
+        <a href="/search">Book another flight</a>
+    </p>
 </body>
 </html>

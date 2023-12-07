@@ -9,8 +9,8 @@
     <form action="/purchase_tickets/{{ ticket_id }}" method="POST">
         <label for="card_type">Card Type:</label>
         <select name="card_type" id="card_type" required>
-            <option value="visa">Visa</option>
-            <option value="mastercard">MasterCard</option>
+            <option value="credit">Credit</option>
+            <option value="debit">Debit</option>
             <!-- Add other card types as needed -->
         </select><br>
     
@@ -19,6 +19,9 @@
     
         <label for="expiration_date">Expiration Date:</label>
         <input type="date" name="expiration_date" id="expiration_date" required><br>
+
+        <label for="cvv">cvv:</label>
+        <input type="text" name="cvv" id="cvv" required><br>
     
         <label for="first_name">First Name:</label>
         <input type="text" name="first_name" id="first_name" placeholder="Enter your first name" required><br>
