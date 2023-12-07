@@ -36,12 +36,12 @@ insert into Flight values (
 );
 insert into Flight values (
     'B47291',
-    '2023-10-12',
+    '2023-11-15',
     '13:04:00',
     'Jet Blue',
     '747Plane1',
-    'AKL',
-    'BOS',
+    'PVG',
+    'JFK',
     '2023-10-12',
     '16:00:00',
     1481.00,
