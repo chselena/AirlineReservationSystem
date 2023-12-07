@@ -63,21 +63,33 @@ def search():
         
     return render_template('search.html', error=None)
 
-@app.route('/customer_purchase_ticket')
+@app.route('/customer_purchase_ticket', methods=['GET', 'POST'])
 def customer_purchase_ticket():
-    selected_ticket_id = request.args.get('selected_flight')
+    selected_ticket_id = request.form.get('selected_ticket_id')
+    flight_num = request.form.get('flight_num')
+    airline_name = request.form.get('airline_name')
+    departure_date = request.form.get('departure_date')
+    departure_time = request.form.get('departure_time')
+    airplane_id = request.form.get('airplane_id')
 
     print("Selected Ticket ID:", selected_ticket_id)
+    print("Flight Number:", flight_num)
+    print("Airline Name:", airline_name)
+    print("Departure Date:", departure_date)
+    print("Departure Time:", departure_time)
 
-
-    # Assuming selected_flight is a ticket_id, modify the query accordingly
-    show_tickets_query = "SELECT * FROM Ticket WHERE ticket_id = %s"
-
-    # Execute the query using your database connection
-    # Retrieve the ticket associated with the selected ticket_id
-    # Replace 'your_db_connection' with your actual database connection
+    show_tickets_query = """ 
+                        SELECT * 
+                        FROM Ticket as t NATURAL JOIN Flight 
+                        WHERE t.flight_num = %s 
+                        AND t.airline_name = %s
+                        AND t.departure_date = %s
+                        AND t.departure_time = %s
+                        AND t.airplane_id = %s          
+                        """
+    
     with conn.cursor() as cursor:
-        cursor.execute(show_tickets_query, (selected_ticket_id,))
+        cursor.execute(show_tickets_query, (flight_num, airline_name, departure_date, departure_time, airplane_id))
         tickets = cursor.fetchall()
 
     return render_template('customer_purchase_ticket.html', tickets=tickets)
