@@ -30,7 +30,8 @@
                         <td>{{ ticket["airline_name"] }}</td>
                         <!-- Add other ticket-related columns as needed -->
                         <td>
-                            <form action="/purchase_ticket" method="post">
+                            <form action="/purchase_tickets/{{ ticket['ticket_id'] }}" method="post">
+                                <!-- Other form fields here -->
                                 <input type="hidden" name="ticket_id" value="{{ ticket['ticket_id'] }}">
                                 <button type="submit">Purchase Ticket</button>
                             </form>
