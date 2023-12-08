@@ -475,7 +475,7 @@ def staff_home():
     print('this is the username: ', username)
     cursor = conn.cursor()
     query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
-    cursor.execute(query, (username))
+    cursor.execute(query, (username,))
 
     staff_data = cursor.fetchone()
     cursor.close()
@@ -491,7 +491,7 @@ def staff_home():
                 AND ((departure_date > CURRENT_DATE() AND departure_date <= CURRENT_DATE() + 30)
                     OR (departure_date = CURRENT_DATE() AND departure_time >= CURRENT_TIME()))
                 ORDER BY departure_date, departure_time'''
-    cursor2.execute(query, (airline_name))
+    cursor2.execute(query, (airline_name,))
     data = cursor2.fetchall()
     for each in data:
         print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
@@ -869,6 +869,46 @@ def add_airplane():
     
     return render_template('add_airplane.html')
 
+@app.route('/change_flight_status_page')
+@staff_protected_route
+def change_flight_status_page():
+    return render_template('change_flight_status_page.html')
+
+@app.route('/change_flight_status', methods=['POST'])
+def change_flight_status():
+    flight_num = request.form['flight_num']
+    departure_date = request.form['departure_date']
+    departure_time = request.form['departure_time']
+    departure_time = departure_time + ':00' # Convert so SQL can understand
+
+    airline_name = request.form['airline_name']
+    airplane_id = request.form['airplane_id']
+    new_flight_status = request.form['new_flight_status']
+
+    # Retrieve flight from the database
+    cursor = conn.cursor()
+    query = '''SELECT flight_status FROM Flight 
+               WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+               AND airline_name = %s AND airplane_id = %s'''
+    cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
+    flight = cursor.fetchone()
+    current_flight_status = flight['flight_status'] if flight else None
+    cursor.close()
+
+    # Change status if flight exists
+    if current_flight_status is not None:
+        cursor = conn.cursor()
+        update_query = '''UPDATE Flight SET flight_status = %s 
+                          WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+                          AND airline_name = %s AND airplane_id = %s'''
+        cursor.execute(update_query, (new_flight_status, flight_num, departure_date, departure_time, airline_name, airplane_id))
+        conn.commit()
+        cursor.close()
+        # ADD SUCCESS MESSAGE IF POSSIBLE
+        return redirect(url_for('staff_home'))
+    else:
+        error_message = "Flight not found"
+        return render_template('change_flight_status_page.html', error_message=error_message)
 
 @app.route('/staff_logout')
 def staff_logout():
