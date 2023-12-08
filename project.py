@@ -464,10 +464,16 @@ def customer_home():
 
     #gets future flights
     cursor3 = conn.cursor()
-    query = '''SELECT * 
-                FROM Flight 
-                WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME()) ORDER BY departure_date'''
-    cursor3.execute(query)
+    query = '''SELECT T.ticket_id, F.flight_num, F.departure_date, F.departure_time, F.airline_name, F.airplane_id, F.flight_status
+        FROM Ticket T
+        JOIN Flight F
+        ON T.flight_num = F.flight_num AND T.departure_date = F.departure_date AND T.departure_time = F.departure_time
+            AND T.airline_name = F.airline_name AND T.airplane_id = F.airplane_id
+        JOIN Purchase P
+        ON T.ticket_id = P.ticket_id
+        WHERE P.customer_email = %s AND (F.departure_date > CURRENT_DATE() OR (F.departure_date = CURRENT_DATE() AND F.departure_time > CURRENT_TIME()));
+        '''
+    cursor3.execute(query, (email))
     data2 = cursor3.fetchall()
     cursor3.close()
     return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
