@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Revenue</title>
+</head>
+<body>
+    <h2>Here is your revenue for the past year and past month at your airline.</h2>
+    <ul>
+        <li><strong>Past month:</strong> {{ revenue_last_month['total_revenue'] }}</li>
+        <li><strong>Past year:</strong> {{ revenue_last_year['total_revenue'] }}</li>
+    </ul>
+    <p>
+        <a href="/customer_home">Back to homepage</a>
+    </p>
+
+</body>
+</html>

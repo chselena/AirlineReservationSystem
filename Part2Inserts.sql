@@ -1,6 +1,56 @@
 -- One airline name "Jet Blue"
 insert into Airline values ('Jet Blue');
 
+-- For last user case (ROSIE)
+insert into Airline values ('Air NZ');
+insert into Flight values (
+    'NZ123',
+    '2022-11-08',
+    '09:00:00',
+    'Air NZ',
+    'testPlane',
+    'AKL',
+    'JFK',
+    '2023-11-09',
+    '12:00:00',
+    1000.00,
+    'On Time'
+);
+insert into Flight values (
+    'NZ456',
+    '2023-12-01',
+    '09:00:00',
+    'Air NZ',
+    'testPlane',
+    'AKL',
+    'JFK',
+    '2023-11-09',
+    '12:00:00',
+    1000.00,
+    'On Time'
+);
+insert into Flight values (
+    'NZ789',
+    '2023-12-02',
+    '09:00:00',
+    'Air NZ',
+    'testPlane',
+    'AKL',
+    'JFK',
+    '2023-11-09',
+    '12:00:00',
+    500.00,
+    'On Time'
+);
+
+
+insert into Ticket values (100, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (200, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (300, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (400, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (500, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+
+
 -- At least two airpods named "JFK" in NYC and "PVG" in Shanghai
 insert into Airport values ('JFK', 'John F. Kennedy Airport', 'New York City', 'USA', 5, 'International');
 insert into Airport values ('PVG', 'Shanghai Pudong International Airport', 'Shanghai', 'China', 2, 'International');
