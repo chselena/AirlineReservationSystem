@@ -588,7 +588,6 @@ def change_flight_status():
     airline_name = request.form['airline_name']
     airplane_id = request.form['airplane_id']
     new_flight_status = request.form['new_flight_status']
-    print(departure_time)
 
     # Retrieve flight from the database
     cursor = conn.cursor()
