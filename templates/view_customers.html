@@ -22,12 +22,23 @@
                 <td>{{ line['customer_email'] }}</td>
                 <td>{{ line['first_name'] }}</td>
                 <td>{{ line['last_name'] }}</td>
+                <td>
+                    <form action="{{ url_for('view_customerhadflights') }}" method="post">
+                        <input type="hidden" name="customer_email" value="{{ line['customer_email'] }}">
+                        <input type="hidden" name="first_name" value="{{ line['first_name'] }}">
+                        <input type="hidden" name="last_name" value="{{ line['last_name'] }}">
+                        <button type="submit">View Customer's Taken Flights</button>
+                    </form>
+                </td>
+
             </tr>
             {% endfor %}
         </tbody>
     </table>
     {% endif %}
-
+    <p>
+        <a href="/staff_home">Back to staff home</a>
+    </p>
 </body>
 </html>
 

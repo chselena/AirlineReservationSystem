@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Add Airport</title>
+</head>
+<body>
+    <h1>Add Airport Here:</h1>
+
+    <form action="/add_airport" method="POST">
+        <label for="code">Airport Code:</label>
+        <input type="text" name="code" id="code" placeholder="Enter airport code" required><br>
+
+        <label for="airport_name">Airport Name:</label>
+        <input type="text" name="airport_name" id="airport_name" placeholder="Enter airport name"required><br>
+
+        <label for="city">City:</label>
+        <input type="text" name="city" id="city" placeholder="Enter city" required><br>
+
+        <label for="country">Country:</label>
+        <input type="text" name="country" id="country" placeholder="Enter country"required><br>
+        
+        <label for="num_terminals">Number of Terminals:</label>
+        <input type="number" name="num_terminals" id="num_terminals"><br>
+
+        <label for="airport_type">Airport Type (domestic or international):</label>
+        <input type="text" name="airport_type" id="airport_type"><br>
+
+        <input type="submit" value="Add Airport">
+    </form>
+    
+</body>
+</html>
