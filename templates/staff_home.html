@@ -70,8 +70,11 @@
         </tr>
     {% endfor %}
 </table>
-<form>
 
+<form action="{{ url_for('view_freqcustomer') }}" method="post">
+    <button type="submit" > Find Most Frequent Customer</button>
+</form>
+    
 
 </body>
 </html>
