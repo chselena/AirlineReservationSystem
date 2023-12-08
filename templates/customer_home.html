@@ -9,10 +9,14 @@
         <input type="submit" value="Add Phone Number" />
     </form>
 
+
     {% if not future_flights %}
         <h1>Sorry No Future Flights</h1>
     {% endif %}
     {% if future_flights %}
+
+    <a href="/search"><button>Search For Flights</button></a>
+
     <table>
         <th>Flight Number</th>
         <th>Departure Date</th>

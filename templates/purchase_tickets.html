@@ -6,6 +6,8 @@
 <body>
     <h1>Flight Purchase</h1>
 
+    <!-- <p>Price for Ticket: {{ ticket_sold_price }}</p> -->
+
     <form action="/purchase_tickets/{{ ticket_id }}" method="POST">
         <label for="card_type">Card Type:</label>
         <select name="card_type" id="card_type" required>

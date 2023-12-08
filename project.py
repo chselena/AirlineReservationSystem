@@ -6,6 +6,8 @@ from dateutil.relativedelta import relativedelta #pip install python-dateutil
 import pymysql.cursors
 from datetime import datetime
 from functools import wraps
+from decimal import Decimal
+
 
 # Initialize the app from Flask
 app = Flask(__name__)
@@ -13,22 +15,23 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='root', # MAKE SURE TO CHANGE PASSWORD
+                       password='', # MAKE SURE TO CHANGE PASSWORD
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 8889, # MAKE SURE TO CHANGE PORT
+                       port= 3306, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
 @app.route('/')
 def homepage():
+    conn.ping()
     return render_template('homepage.html')
 
-# This is a decorator that will make the route only accessible to logged in users
+# This is a decorator that will make the route only accessible to logged in customers
 def customer_protected_route(route):
     @wraps(route)
     def wrapper(*args, **kwargs):
-        if 'email' in session:
+        if session.get('email'):
             # let the user see the protected page
             return route(*args, **kwargs)
         else:
@@ -36,6 +39,7 @@ def customer_protected_route(route):
             return render_template('unauthorized.html')
     return wrapper
 
+# This is a decorator that will make the route only accessible to logged in staff
 def staff_protected_route(route):
     @wraps(route)
     def wrapper(*args, **kwargs):
@@ -47,8 +51,14 @@ def staff_protected_route(route):
             return render_template('unauthorized.html')
     return wrapper
 
+'''
+Search for flights function based on user input for departure airport, arrival airport, and departure date.
+If user wants to see return flighs, they must enter a return date too.
+Will display the results based on which button is pressed.
+'''
 @app.route('/search', methods=['GET', 'POST'])
 def search():
+    conn.ping()
     if request.method == 'POST':
         departure_airport = request.form["departure_airport"]
         arrival_airport = request.form["arrival_airport"]
@@ -86,8 +96,13 @@ def search():
         
     return render_template('search.html', error=None)
 
+'''
+Displays the available tickets related to the flight selected.
+Has view available tickets, will display nothing if all booked.
+'''
 @app.route('/available_tickets', methods=['GET', 'POST'])
 def available_tickets():
+    conn.ping()
 
     selected_ticket_id = request.form.get('selected_ticket_id')
     flight_num = request.form.get('flight_num')
@@ -104,13 +119,15 @@ def available_tickets():
     
 
     show_tickets_query = """ 
-                        SELECT * 
-                        FROM Ticket as t NATURAL JOIN Flight 
-                        WHERE t.flight_num = %s 
-                        AND t.airline_name = %s
-                        AND t.departure_date = %s
-                        AND t.departure_time = %s
-                        AND t.airplane_id = %s          
+                        SELECT *
+                        FROM Ticket as t
+                        NATURAL JOIN Flight as f
+                        WHERE t.flight_num = %s
+                            AND t.airline_name = %s
+                            AND t.departure_date = %s
+                            AND t.departure_time = %s
+                            AND t.airplane_id = %s
+                            AND t.ticket_id NOT IN (SELECT ticket_id FROM Purchase);       
                         """
     
     with conn.cursor() as cursor:
@@ -119,38 +136,115 @@ def available_tickets():
 
     return render_template('available_tickets.html', tickets=tickets)
 
+'''
+Will allow logged-in customers to purchase tickets that were previously selected.
+Price is calculated according to number of seats available.
+    If more than 80% of the plane is filled, increase price by 25%.
+Displays purchase successful page if successful, updates database accordingly.
+'''
 @app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
 @customer_protected_route
 def purchase_tickets(ticket_id):
+    conn.ping()
     if request.method == 'POST':
         print("ticket_id=", ticket_id)
 
-        get_ticket_sold_price = """
+        get_airplane_id = """
+            SELECT airplane_id
+            FROM Ticket as t
+            WHERE t.ticket_id = %s
+        """
+        with conn.cursor() as cursor1:
+            cursor1.execute(get_airplane_id, (ticket_id,))
+            result1 = cursor1.fetchone()
+            airplane_id = result1['airplane_id']
 
-"""
+        # Get num_seats for the airplane
+        get_num_seats = """
+            SELECT num_seats
+            FROM Airplane as a
+            WHERE a.airplane_id = %s
+        """
+        with conn.cursor() as cursor2:
+            cursor2.execute(get_num_seats, (airplane_id,))
+            result2 = cursor2.fetchone()
+            num_seats = result2['num_seats']  # this is the denominator
+
+        get_flight_num = """
+                        SELECT flight_num
+                        FROM Flight as f NATURAL JOIN Ticket as t
+                        WHERE t.ticket_id = %s
+                        """
+
+        with conn.cursor() as cursor3:
+            cursor3.execute(get_flight_num, (ticket_id,))
+            result3 = cursor3.fetchone()
+            flight_num = result3['flight_num']
+
+        get_seats_taken = """
+                            SELECT COUNT(ticket_id) AS total_count
+                            FROM Purchase as p NATURAL JOIN Ticket as t
+                            WHERE t.flight_num = %s
+                            GROUP BY t.flight_num;                            
+                            """
+        
+        with conn.cursor() as cursor4:
+            cursor4.execute(get_seats_taken, (flight_num,))
+            result4 = cursor4.fetchone()
+            seats_taken = result4['total_count'] if result4 else 0 # this is the numerator
+
+        get_base_price = """
+                        SELECT ticket_base_price
+                        FROM Flight as f NATURAL JOIN Ticket as t
+                        WHERE t.ticket_id = %s
+                        """
+
+        with conn.cursor() as cursor5:
+            cursor5.execute(get_base_price, (ticket_id,))
+            result5 = cursor5.fetchone()
+            base_price = result5['ticket_base_price']
+
+        get_departure_date = """
+                            SELECT departure_date
+                            FROM Ticket as t
+                            WHERE t.ticket_id = %s
+                        """
+        with conn.cursor() as cursor6:
+            cursor6.execute(get_departure_date, (ticket_id,))
+            result6 = cursor6.fetchone()
+            departure_date = result6['departure_date']
+
+        get_departure_time = """
+                    SELECT departure_time
+                    FROM Ticket as t
+                    WHERE t.ticket_id = %s
+                """
+        with conn.cursor() as cursor7:
+            cursor7.execute(get_departure_time, (ticket_id,))
+            result7 = cursor7.fetchone()
+            departure_time = result7['departure_time']
 
         current_datetime = datetime.now()
 
         customer_email = session.get("email")
         purchase_date = current_datetime.date()
         purchase_time = current_datetime.time()
-        ticket_sold_price = 10  
+
+        # Will not allow users to purchase tickets departing before current date
+        if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
+            return redirect(url_for('search'))
+        
+        if (seats_taken + 1) / num_seats >= 0.8:
+            ticket_sold_price = base_price * Decimal(1.25)
+        else:
+            ticket_sold_price = base_price
+
         card_type = request.form.get('card_type')
         card_number = request.form.get('card_number')
         expiration_date = request.form.get('expiration_date')
         first_name = request.form.get('first_name')
         last_name = request.form.get('last_name')
         email = request.form.get('email')
-
-        print(customer_email)
-        print(purchase_date)
-        print(purchase_time)
-        print(card_type)
-        print(card_number)
-        print(expiration_date)
-        print(first_name)
-        print(last_name)
-        print(email)
 
         print("Form Data:", request.form)
         
@@ -176,10 +270,8 @@ def purchase_tickets(ticket_id):
         # Commit the transaction
         conn.commit()
         conn.close()
-        return render_template('purchase_success.html', ticket_id=ticket_id, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
 
-    return render_template('purchase_tickets.html')
-
+    return render_template('purchase_success.html', ticket_id=ticket_id, ticket_sold_price=ticket_sold_price, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
 
 # Define route for CUSTOMER login
 @app.route('/customer_login')
@@ -205,6 +297,7 @@ def staff_register():
 # Authenticates CUSTOMER login
 @app.route('/customer_login_auth', methods=['GET', 'POST'])
 def customer_login_auth():
+    conn.ping()
     # grabs information from the forms
     email = request.form['email']
     password = request.form['password']
@@ -231,6 +324,7 @@ def customer_login_auth():
 # Authenticates STAFF login
 @app.route('/staff_login_auth', methods=['GET', 'POST'])
 def staff_login_auth():
+    conn.ping()
     username = request.form['username']
     password = request.form['password']
     cursor = conn.cursor()
@@ -251,6 +345,7 @@ def staff_login_auth():
 #Authenticates CUSTOMER register
 @app.route('/customer_register_auth', methods=['GET', 'POST'])
 def customer_register_auth():
+    conn.ping()
     # grabs information from the forms
     email = request.form['email']
     password = request.form['password'] # HASH PASSWORD
@@ -296,6 +391,7 @@ def customer_register_auth():
 #Authenticates STAFF register
 @app.route('/staff_register_auth', methods=['GET', 'POST'])
 def staff_register_auth():
+    conn.ping()
     # grabs information from the forms
     username = request.form['username']
     airline_name = request.form['airline name'] # Not in register form
@@ -341,7 +437,10 @@ def staff_register_auth():
 @app.route('/customer_home')
 @customer_protected_route
 def customer_home():
-    email = session['email'] 
+
+    conn.ping()
+    email = session['email']
+    print(email , 'from customer home')
 
     # Retrieve customer's first name and last name from database
     cursor1 = conn.cursor()
@@ -388,6 +487,7 @@ def past_flights():
             '''
     cursor2.execute(query, (email))
     data1 = cursor2.fetchall()
+
     cursor2.close()
     # Pass first name and last name to the template
     return render_template('past_flights.html', first_name=first_name, last_name=last_name, flights=data1)
@@ -400,7 +500,6 @@ def past_flights():
 @customer_protected_route
 def rate_comment():
     email = session['email']
-    print('imhere', email)
     cursor2 = conn.cursor()
     flight_num = request.form['flight_num']
     airline = request.form['airline_name']
@@ -418,19 +517,21 @@ def rate_comment():
     return redirect(url_for('past_flights'))
 
 
-
 # Currently displays "Welcome Airline Staff: first_name last_name"
 #gets username from session, uses that to do query for getting airline name, and staff name
 #automatically shows future flights that are within 30 days from today that are in the airline the staff works at
 @app.route('/staff_home', methods=['GET', 'POST'])
 @staff_protected_route
 def staff_home():
+    conn.ping()
     username = session['username']
 
     #gets the staff name and staff's airline
     cursor = conn.cursor()
     query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
-    cursor.execute(query, (username))
+
+    cursor.execute(query, (username,))
+
     staff_data = cursor.fetchone()
     cursor.close()
     first_name = staff_data['staff_firstname']
@@ -445,7 +546,7 @@ def staff_home():
                 AND ((departure_date > CURRENT_DATE() AND departure_date <= CURRENT_DATE() + 30)
                     OR (departure_date = CURRENT_DATE() AND departure_time >= CURRENT_TIME()))
                 ORDER BY departure_date, departure_time'''
-    cursor2.execute(query, (airline_name))
+    cursor2.execute(query, (airline_name,))
     data = cursor2.fetchall()
     cursor2.close()
     return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=data)
@@ -514,10 +615,12 @@ def view_customers():
         cursor.close()
         return render_template('view_customers.html', list_customers=customers, flight_num=flight_num) 
 
+
 #staff: displays the flight clicked, along with the average rating
 #on the bottom, shows a list of all the ratings and comments and by which customer email
 #gets required info from the staff home page uses that to compare with past flights
 # and to get rate and comment and customer email from that. 
+
 @app.route('/view_flightratings', methods=['GET', 'POST'])
 @staff_protected_route
 def view_flightratings():
@@ -639,7 +742,6 @@ def view_customerhadflights():
     cursor1.close()
     return render_template('view_customerhadflights.html', hadflights=had_flights, airline_name=airline_name)
 
-
 @app.route('/track_spending_page')
 @customer_protected_route
 def track_spending_page():
@@ -743,11 +845,20 @@ def add_staff_email():
 
     return redirect(url_for('staff_home'))
 
+'''
+Allows logged-in staff to add flights given necessary information.
+Updates database tables accordingly.
+'''
 @app.route('/add_flight', methods=['GET','POST'])
 @staff_protected_route
 def add_flight():
     username = session['username']
     if request.method == "POST":
+
+        current_datetime = datetime.now()
+        purchase_date = current_datetime.date()
+        purchase_time = current_datetime.time()
+
         get_airline_name = """
                         SELECT airline_name
                         FROM Airline_Staff
@@ -769,29 +880,245 @@ def add_flight():
             arrival_time = request.form.get('arrival_time')
             ticket_base_price = request.form.get('ticket_base_price')
             flight_status = request.form.get('flight_status')
+
+            if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
+                return redirect(url_for('staff_home'))
             
             flight_insert = """
                             INSERT INTO Flight VALUES (
                             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s         
                             )
                             """
+            try:
+                with conn.cursor() as cursor:
+                    cursor.execute(flight_insert, (
+                        flight_num, departure_date, departure_time, airline_name,
+                        airplane_id, departure_airport, arrival_airport, arrival_date,
+                        arrival_time, ticket_base_price, flight_status))
+                    conn.commit()
+                    conn.close()
+                return render_template('flight_added_success.html') 
+            except Exception as e:
+                # Ensures correct foreign key dependencies 
+                print(f"Error: {e}")
+                return redirect(url_for('staff_home'))
             
-            print("flight num: ", flight_num)
-            print("departure_date: ", departure_date)
+    return render_template('add_flight.html')
+
+'''
+Allows logged-in staff to add airplanes given necessary information.
+Updates database tables accordingly.
+'''
+@app.route('/add_airplane', methods=['GET','POST'])
+@staff_protected_route
+def add_airplane():
+    username = session['username']
+    if request.method == "POST":
+        get_airline_name = """
+                        SELECT airline_name
+                        FROM Airline_Staff
+                        WHERE staff_username = %s
+                        """
+        with conn.cursor() as cursor:
+            cursor.execute(get_airline_name, (username,))
+            result = cursor.fetchone()
+
+        if result:
+            airplane_id = request.form.get('airplane_id')
+            airline_name = result['airline_name']
+            num_seats = request.form.get('num_seats')
+            manufacturing_company = request.form.get('manufacturing_company')
+            model_num = request.form.get('model_num')
+            manufacturing_date = request.form.get('manufacturing_date')
             
-            with conn.cursor() as cursor:
-                cursor.execute(flight_insert, (
-                    flight_num, departure_date, departure_time, airline_name,
-                    airplane_id, departure_airport, arrival_airport, arrival_date,
-                    arrival_time, ticket_base_price, flight_status
+            plane_insert = """
+                            INSERT INTO Airplane VALUES (
+                            %s, %s, %s, %s, %s, %s 
+                            )
+                            """
+            # The only foreign key dependency is airline name, which was verified when staff registered.
+            with conn.cursor() as cursor2:
+                cursor2.execute(plane_insert, (
+                    airplane_id, airline_name, num_seats, manufacturing_company,
+                    model_num, manufacturing_date
                 ))
 
             conn.commit()
             conn.close()
-            return render_template('flight_added_success.html')
     
-    return render_template('add_flight.html')
+    return render_template('add_airplane.html')
 
+
+@app.route('/airplane_added_success/<airline_name>')
+@staff_protected_route
+def airplane_added_success(airline_name):
+    display_airplanes_owned = """
+                            SELECT *
+                            FROM Airplane
+                            WHERE airline_name = %s
+                            """
+    
+    with conn.cursor() as cursor:
+        cursor.execute(display_airplanes_owned, (airline_name,))
+        airplanes = cursor.fetchall()
+
+    conn.commit()
+    conn.close()
+    return render_template('airplane_added_success.html', airplanes=airplanes)
+
+
+'''
+Allows logged-in staff to add airports given necessary information.
+Updates database tables accordingly.
+'''
+@app.route('/add_airport', methods=['GET', 'POST'])
+@staff_protected_route
+def add_airport():
+    if request.method == "POST":
+        username = session['username']
+        code = request.form.get('code')
+        airport_name = request.form.get('airport_name')
+        city = request.form.get('city')
+        country = request.form.get('country')
+        num_terminals = request.form.get('num_terminals')
+        airport_type = request.form.get('airport_type')
+
+        # Check if code is provided
+        if not code:
+            return render_template('error.html', error_message='Airport code cannot be empty.')
+
+        airport_insert = """
+                        INSERT INTO Airport VALUES (
+                        %s, %s, %s, %s, %s, %s
+                        )
+                        """
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(airport_insert, (
+                    code, airport_name, city, country, num_terminals, airport_type))
+                conn.commit()
+                conn.close()
+            return render_template('airport_added_success.html') 
+        except Exception as e:
+            # Log the exception or handle it as needed
+            print(f"Error: {e}")
+            return redirect(url_for('staff_home'))
+        
+    return render_template('add_airport.html')    
+
+'''
+Allows logged-in staff to view revenue from past month and past year.
+Directs staff to another page automatically that displays results.
+'''
+@app.route('/revenue', methods=["GET", "POST"])
+@staff_protected_route
+def revenue():
+    conn.ping()
+    username = session['username']
+    get_airline_name = """
+                        SELECT airline_name
+                        FROM Airline_Staff
+                        WHERE staff_username = %s
+                        """
+    with conn.cursor() as cursor:
+        cursor.execute(get_airline_name, (username,))
+        result = cursor.fetchone()
+        airline_name = result['airline_name']
+
+    get_revenue_last_month = """
+                        SELECT
+                            F.airline_name,
+                            SUM(P.ticket_sold_price) AS total_revenue
+                        FROM
+                            Purchase P
+                        JOIN
+                            Ticket T ON P.ticket_id = T.ticket_id
+                        JOIN
+                            Flight F ON T.flight_num = F.flight_num
+                                AND T.departure_date = F.departure_date
+                                AND T.departure_time = F.departure_time
+                                AND T.airline_name = F.airline_name
+                                AND T.airplane_id = F.airplane_id
+                        WHERE
+                            p.purchase_date >= CURRENT_DATE() - 30
+                            AND p.purchase_date = CURRENT_DATE()
+                        GROUP BY
+                            airline_name;
+                        """    
+    
+    with conn.cursor() as cursor1:
+        cursor1.execute(get_revenue_last_month)
+        revenue_last_month = cursor1.fetchone()
+
+    get_revenue_last_year = """
+                        SELECT
+                            F.airline_name,
+                            SUM(P.ticket_sold_price) AS total_revenue
+                        FROM
+                            Purchase P
+                        JOIN
+                            Ticket T ON P.ticket_id = T.ticket_id
+                        JOIN
+                            Flight F ON T.flight_num = F.flight_num
+                                AND T.departure_date = F.departure_date
+                                AND T.departure_time = F.departure_time
+                                AND T.airline_name = F.airline_name
+                                AND T.airplane_id = F.airplane_id
+                        WHERE
+                            p.purchase_date >= CURRENT_DATE() - 365
+                            AND p.purchase_date = CURRENT_DATE()
+                        GROUP BY
+                            F.airline_name;        
+                        """
+    with conn.cursor() as cursor2:
+        cursor2.execute(get_revenue_last_year)
+        revenue_last_year = cursor2.fetchone()
+
+    conn.commit()
+    conn.close()
+
+    return render_template('revenue.html', revenue_last_month=revenue_last_month, revenue_last_year=revenue_last_year)
+
+@app.route('/change_flight_status_page')
+@staff_protected_route
+def change_flight_status_page():
+    return render_template('change_flight_status_page.html')
+
+@app.route('/change_flight_status', methods=['POST'])
+def change_flight_status():
+    flight_num = request.form['flight_num']
+    departure_date = request.form['departure_date']
+    departure_time = request.form['departure_time']
+    departure_time = departure_time + ':00' # Convert so SQL can understand
+
+    airline_name = request.form['airline_name']
+    airplane_id = request.form['airplane_id']
+    new_flight_status = request.form['new_flight_status']
+
+    # Retrieve flight from the database
+    cursor = conn.cursor()
+    query = '''SELECT flight_status FROM Flight 
+               WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+               AND airline_name = %s AND airplane_id = %s'''
+    cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
+    flight = cursor.fetchone()
+    current_flight_status = flight['flight_status'] if flight else None
+    cursor.close()
+
+    # Change status if flight exists
+    if current_flight_status is not None:
+        cursor = conn.cursor()
+        update_query = '''UPDATE Flight SET flight_status = %s 
+                          WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+                          AND airline_name = %s AND airplane_id = %s'''
+        cursor.execute(update_query, (new_flight_status, flight_num, departure_date, departure_time, airline_name, airplane_id))
+        conn.commit()
+        cursor.close()
+        # ADD SUCCESS MESSAGE IF POSSIBLE
+        return redirect(url_for('staff_home'))
+    else:
+        error_message = "Flight not found"
+        return render_template('change_flight_status_page.html', error_message=error_message)
 
 @app.route('/staff_logout')
 def staff_logout():
@@ -808,5 +1135,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 8889, debug = True)
+    app.run('127.0.0.1', port = 5000, debug = True)
 # MAKE SURE TO CHANGE PORT

@@ -1,6 +1,56 @@
 -- One airline name "Jet Blue"
 insert into Airline values ('Jet Blue');
 
+-- For last user case (ROSIE)
+insert into Airline values ('Air NZ');
+insert into Flight values (
+    'NZ123',
+    '2022-11-08',
+    '09:00:00',
+    'Air NZ',
+    'testPlane',
+    'AKL',
+    'JFK',
+    '2023-11-09',
+    '12:00:00',
+    1000.00,
+    'On Time'
+);
+insert into Flight values (
+    'NZ456',
+    '2023-12-01',
+    '09:00:00',
+    'Air NZ',
+    'testPlane',
+    'AKL',
+    'JFK',
+    '2023-11-09',
+    '12:00:00',
+    1000.00,
+    'On Time'
+);
+insert into Flight values (
+    'NZ789',
+    '2023-12-02',
+    '09:00:00',
+    'Air NZ',
+    'testPlane',
+    'AKL',
+    'JFK',
+    '2023-11-09',
+    '12:00:00',
+    500.00,
+    'On Time'
+);
+
+
+insert into Ticket values (100, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (200, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (300, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (400, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+insert into Ticket values (500, 'NZ123', '2022-11-08', '09:00:00', 'AirNZ', 'testPlane');
+
+
 -- At least two airpods named "JFK" in NYC and "PVG" in Shanghai
 insert into Airport values ('JFK', 'John F. Kennedy Airport', 'New York City', 'USA', 5, 'International');
 insert into Airport values ('PVG', 'Shanghai Pudong International Airport', 'Shanghai', 'China', 2, 'International');
@@ -113,6 +163,13 @@ insert into Purchase values (10, 'rw@nyu.edu', '2023-10-10', '10:00:00', 1250.00
 insert into Ticket values (20, 'B9102', '2023-03-10', '10:04:50', 'Jet Blue', 'A380Plane2');
 insert into Purchase values (20, 'sm@nyu.edu', '2023-01-10', '03:00:00', 982.30, 'Credit', 4444333322221111, '2030-02-02', 'Sejuti', 'Mannan', 'hello@nyu.edu');
 
+
+insert into Ticket values (001, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (002, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (003, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (004, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (004, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+
 insert into Ticket values (21, 'PVGJFK', '2023-12-15', '16:45:00', 'Jet Blue', 'A380Plane2');
 insert into Purchase values (21, 'sc@nyu.edu', '2023-10-10', '10:00:00', 1250.00, 'Debit', 1111222233334444, '2030-01-01', 'Selena', 'Cheung', 'sc@nyu.edu');
 
@@ -134,3 +191,41 @@ VALUES ('T2', 'B12345', '2023-11-08', '9:00:00', 'Jet Blue', 'A380Plane1');
 INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
 VALUES ('T2', 'sm@nyu.edu','2023-11-11', '03:00:00', 400.00, 'Credit', '454792390243', '2029-06-27', 'Sejuti', 'Mannan', 'sm@nyu.edu');
 
+
+
+
+-- Add another airline
+INSERT INTO Airline (airline_name) VALUES ('NewAirline');
+
+-- Add another airport
+INSERT INTO Airport (code, airport_name, city, country, num_terminals, airport_type)
+VALUES ('XYZ', 'New Airport', 'Cityville', 'Countryland', 2, 'International');
+
+-- Associate the new airline with the new airport
+INSERT INTO At (airline_name, code) VALUES ('NewAirline', 'XYZ');
+
+-- Add another airplane
+INSERT INTO Airplane (airplane_id, airline_name, num_seats, manufacturing_company, model_num, manufacturing_date)
+VALUES ('ABC123', 'NewAirline', 150, 'ManufacturerX', 'ModelY', '2022-01-01');
+
+-- Add another flight
+INSERT INTO Flight (flight_num, departure_date, departure_time, airline_name, airplane_id, departure_airport, arrival_airport, arrival_date, arrival_time, ticket_base_price, flight_status)
+VALUES ('FLT456', '2023-01-15', '12:00:00', 'NewAirline', 'ABC123', 'XYZ', 'DestinationCity', '2023-01-15', '14:00:00', 100.00, 'Scheduled');
+
+-- Add a ticket for the new flight
+INSERT INTO Ticket (ticket_id, flight_num, departure_date, departure_time, airline_name, airplane_id)
+VALUES ('TICKET789', 'FLT456', '2023-01-15', '12:00:00', 'NewAirline', 'ABC123');
+INSERT INTO Ticket (ticket_id, flight_num, departure_date, departure_time, airline_name, airplane_id)
+VALUES 
+    ('TICKET001', 'FLT456', '2023-09-16', '12:00:00', 'NewAirline', 'ABC123'),
+    ('TICKET002', 'FLT456', '2023-10-17', '12:00:00', 'NewAirline', 'ABC123'),
+    ('TICKET003', 'FLT456', '2023-11-18', '12:00:00', 'NewAirline', 'ABC123');
+
+-- Add a purchase for the new ticket
+INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
+VALUES ('TICKET789', 'rw@nyu.edu', '2023-01-15', '12:30:00', 100.00, 'Debit', '1234567890123456', '2025-01-01', 'John', 'Doe', 'customer@example.com');
+INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
+VALUES 
+    ('TICKET001', 'rw@nyu.edu', '2023-10-15', '12:30:00', 100.00, 'Debit', '1111222233334444', '2025-01-01', 'Alice', 'Smith', 'customer1@example.com'),
+    ('TICKET002', 'rw@nyu.edu', '2023-11-15', '12:45:00', 100.00, 'Credit', '5555666677778888', '2025-01-01', 'Bob', 'Johnson', 'customer2@example.com'),
+    ('TICKET003', 'rw@nyu.edu', '2023-09-15', '13:00:00', 100.00, 'Debit', '9999000011112222', '2025-01-01', 'Charlie', 'Brown', 'customer3@example.com');
