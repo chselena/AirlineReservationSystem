@@ -14,19 +14,23 @@
     {% endif %}
     {% if future_flights %}
     <table>
+        <th>Ticket ID</th>
         <th>Flight Number</th>
         <th>Departure Date</th>
         <th>Departure Time</th>
         <th>Airline Name</th>
         <th>Airplane ID</th>
+        <th>Flight Status</th>
 
         {% for line in future_flights %}
             <tr>
+                <td>{{ line['ticket_id'] }}</td>
                 <td>{{ line['flight_num'] }}</td>
                 <td>{{ line['departure_date'] }}</td>
                 <td>{{ line['departure_time'] }}</td>
                 <td>{{ line['airline_name'] }}</td>
                 <td>{{ line['airplane_id'] }}</td>
+                <td>{{ line['flight_status'] }}</td>
             </tr>
         {% endfor %}
     </table>
