@@ -1,0 +1,52 @@
+<html>
+<head>
+</head>
+<body>
+    <h1> Customer {{first_name}} {{last_name}}'s Past Flights</h1>
+
+    <form action="/add_customer_phone" method="POST">
+        <input type="number" name="phone_number" placeholder="999-999-999" required />
+        <input type="submit" value="Add Phone Number" />
+    </form>
+    {% if not flights %}
+        <h1>You Have No Past Flights</h1>
+    {% endif %}
+    {% if flights %}
+    <table>
+        <th>Flight Number</th>
+        <th>Departure Date</th>
+        <th>Departure Time</th>
+        <th>Airline Name</th>
+        <th>Airplane ID</th>
+        <th>Rating</th>
+        <th>Comment</th>
+
+        {% for line in flights %}
+            <tr>
+                <td>{{ line['flight_num'] }}</td>
+                <td>{{ line['departure_date'] }}</td>
+                <td>{{ line['departure_time'] }}</td>
+                <td>{{ line['airline_name'] }}</td>
+                <td>{{ line['airplane_id'] }}</td>
+                <td>{{ line['rate'] }}</td>
+                <td>{{ line['comment'] }}</td>
+            </tr>
+        {% endfor %}
+
+    </table>
+
+    <form action="/rate_comment" method="POST">
+        <input type="text" name = "flight_num" placeholder="flight number" required/> </br>
+        <input type="text" name = "airline_name" placeholder="airline name" required/> </br>
+        <input type="text" name = "rate" placeholder="your rating" required/> </br>
+        <input type="text" name = "comment" placeholder="your comment" required/> </br>
+        <input type="submit" value = Change />
+    </form>
+    {% endif %}
+    <a href="/track_spending_page">Track My Spending</a><br>
+    <a href="/customer_logout">Logout</a>
+    <p>
+        <a href="/customer_home">Back to customer home</a>
+    </p>
+</body>
+</html>

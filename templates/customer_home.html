@@ -9,6 +9,10 @@
         <input type="submit" value="Add Phone Number" />
     </form>
 
+    {% if not future_flights %}
+        <h1>Sorry No Future Flights</h1>
+    {% endif %}
+    {% if future_flights %}
     <table>
         <th>Flight Number</th>
         <th>Departure Date</th>
@@ -16,51 +20,27 @@
         <th>Airline Name</th>
         <th>Airplane ID</th>
 
-        {% if flights %}
-            <th>Rating</th>
-            <th>Comment</th>
-        {% endif %}
-
-        {% for line in flights %}
+        {% for line in future_flights %}
             <tr>
                 <td>{{ line['flight_num'] }}</td>
                 <td>{{ line['departure_date'] }}</td>
                 <td>{{ line['departure_time'] }}</td>
                 <td>{{ line['airline_name'] }}</td>
                 <td>{{ line['airplane_id'] }}</td>
-
-                {% if flights %}
-                    <td>{{ line['rate'] }}</td>
-                    <td>{{ line['comment'] }}</td>
-                {% endif %}
             </tr>
         {% endfor %}
-
-        {% if not flights %}
-            {% for line in future_flights %}
-                <tr>
-                    <td>{{ line['flight_num'] }}</td>
-                    <td>{{ line['departure_date'] }}</td>
-                    <td>{{ line['departure_time'] }}</td>
-                    <td>{{ line['airline_name'] }}</td>
-                    <td>{{ line['airplane_id'] }}</td>
-                </tr>
-            {% endfor %}
-        {% endif %}
-
     </table>
+    {% endif %}
 
-
-    <form action="/rate_comment" method="POST">
-        <input type="text" name = "flight_num" placeholder="flight number" required/> </br>
-        <input type="text" name = "airline_name" placeholder="airline name" required/> </br>
-        <input type="text" name = "rate" placeholder="your rating" required/> </br>
-        <input type="text" name = "comment" placeholder="your comment" required/> </br>
-        <input type="submit" value = Change />
+    <form action="{{ url_for('past_flights') }}" method="post">
+        <button type="submit">View Your Past Flights</button>
     </form>
+
 
     <a href="/track_spending_page">Track My Spending</a><br>
     <a href="/customer_logout">Logout</a>
-
+    <p>
+        <a href="/">Back to homepage</a>
+    </p>
 </body>
 </html>

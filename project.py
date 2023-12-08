@@ -336,12 +336,12 @@ def staff_register_auth():
         cursor.close()
         return render_template('homepage.html')
 
-# Currently displays "Welcome Customer first_name last_name"
+#customer homepage, automatically displays future flights, gets customer email from session
+#and uses that to get first and last name to be displayed
 @app.route('/customer_home')
 @customer_protected_route
 def customer_home():
-    email = session['email']
-    print(email , 'from customer home')
+    email = session['email'] 
 
     # Retrieve customer's first name and last name from database
     cursor1 = conn.cursor()
@@ -353,38 +353,49 @@ def customer_home():
     first_name = customer_data['first_name']
     last_name = customer_data['last_name']
 
-    # Customer case 1 (Selena's code starts here)
+    #gets future flights
+    cursor3 = conn.cursor()
+    query = '''SELECT * 
+                FROM Flight 
+                WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME()) ORDER BY departure_date'''
+    cursor3.execute(query)
+    data2 = cursor3.fetchall()
+    cursor3.close()
+    return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
+
+
+#let customers see their past flights, if none, says so. gets email from session
+#and uses that to search for name to be displayed
+@app.route('/past_flights', methods=['GET', 'POST'])
+@customer_protected_route
+def past_flights():
+    email = session['email']
+    # Retrieve customer's first name and last name from database
+    cursor1 = conn.cursor()
+    name_query = 'SELECT first_name, last_name FROM Customer WHERE customer_email = %s'
+    cursor1.execute(name_query, (email))
+
+    customer_data = cursor1.fetchone()
+    cursor1.close()
+    first_name = customer_data['first_name']
+    last_name = customer_data['last_name']
+
+    #gets the past flights of the customer logged in 
     cursor2 = conn.cursor()
     query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id, rate, comment 
-                    FROM Had 
-                    WHERE  customer_email = %s AND departure_date < CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time < CURRENT_TIME()) ORDER BY departure_date
+            FROM Had 
+            WHERE customer_email = %s AND departure_date < CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time < CURRENT_TIME()) ORDER BY departure_date
             '''
     cursor2.execute(query, (email))
     data1 = cursor2.fetchall()
-    if (data1): # shows previous flights
-        print('PREVIOUS FLIGHTS coming here')
-        for each in data1:
-            print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                    each['airplane_id'], each['rate'], each['comment'])
-        cursor2.close()
-        # Pass first name and last name to the template
-        return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
-    else: #if no previous flights, shows the future flights list
-        print('ELSE SHOWING FUTURE FLIGHTS')
-        cursor3 = conn.cursor()
-        query = '''SELECT * 
-                    FROM Flight 
-                    WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME()) ORDER BY departure_date'''
-        cursor3.execute(query)
-        data2 = cursor3.fetchall()
-        for each in data2:
-            print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                    each['airplane_id'])
-        cursor3.close()
-        return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
+    cursor2.close()
+    # Pass first name and last name to the template
+    return render_template('past_flights.html', first_name=first_name, last_name=last_name, flights=data1)
 
-
-
+#allows the customer to rate and comment on their flights based on the forms they fill out
+#we ask for flight number, airline name, the rating and their comment
+#it can also update rates and comments that they have already wrote
+#it gets the email from session and matches that email to their past flights
 @app.route('/rate_comment', methods=['GET', 'POST'])
 @customer_protected_route
 def rate_comment():
@@ -396,6 +407,7 @@ def rate_comment():
     rate = request.form['rate']
     comment = request.form['comment']
 
+    #updates the customer's past flight's rate and comment
     rate_comment_query = '''UPDATE Had 
         SET rate = %s, comment = %s
         WHERE flight_num = %s AND airline_name = %s AND customer_email = %s
@@ -403,27 +415,29 @@ def rate_comment():
     cursor2.execute(rate_comment_query, (rate, comment, flight_num, airline, email))
     conn.commit()
     cursor2.close()
-    return redirect(url_for('customer_home'))
+    return redirect(url_for('past_flights'))
 
 
 
 # Currently displays "Welcome Airline Staff: first_name last_name"
+#gets username from session, uses that to do query for getting airline name, and staff name
+#automatically shows future flights that are within 30 days from today that are in the airline the staff works at
 @app.route('/staff_home', methods=['GET', 'POST'])
 @staff_protected_route
 def staff_home():
     username = session['username']
-    print('this is the username: ', username)
+
+    #gets the staff name and staff's airline
     cursor = conn.cursor()
     query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
     cursor.execute(query, (username))
-
     staff_data = cursor.fetchone()
     cursor.close()
     first_name = staff_data['staff_firstname']
     last_name = staff_data['staff_lastname']
     airline_name = staff_data['airline_name']
 
-    #default show future flights within 30 days BTW CAN WE USE INTERVAL 30 DAY???????!!!!!!
+    #default show future flights within 30 days
     cursor2 = conn.cursor()
     query = '''SELECT *
                 FROM Flight
@@ -433,34 +447,35 @@ def staff_home():
                 ORDER BY departure_date, departure_time'''
     cursor2.execute(query, (airline_name))
     data = cursor2.fetchall()
-    for each in data:
-        print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-        each['airplane_id'])
     cursor2.close()
-
     return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=data)
 
+#Allows staff to search for a flight ONLY in their airline based on the departure and arrival airport as well as dates
+#shows flights that match the given criteria that we asked for
+#uses username in session to find the airline name and use that airline name in query to search for flights
 @app.route('/flight_inrange', methods=['GET', 'POST'])
 def flight_inrange():
     if ('username' in session): 
         username = session['username']
         cursor = conn.cursor()
+        #get airline name and staff name
         query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
         cursor.execute(query, (username))
-
         staff_data = cursor.fetchone()
         cursor.close()
         first_name = staff_data['staff_firstname']
         last_name = staff_data['staff_lastname']
         airline_name = staff_data['airline_name']
 
+        #ask for departure and arrival dates and airports for the query of searching for flights in range
         if request.method == 'POST':
             cursor3 = conn.cursor()
             departure_airport = request.form["departure_airport"]
             arrival_airport = request.form["arrival_airport"]
             departure_date = request.form["departure_date"]
             arrival_date = request.form["arrival_date"]
-            
+
+            #search for flights within the range
             search_query = ''' SELECT *
                     FROM Flight
                     WHERE airline_name = %s AND departure_airport = %s AND arrival_airport = %s
@@ -471,16 +486,18 @@ def flight_inrange():
             cursor3.close
             return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=flights)
 
-#staff: view customers of a flight
+#staff: view customers of a certain flight
+#gets the flight info from staff home page, uses that to compare to customer's purchased flights
+#shows all the customers that have purchased a ticket of that flight shown 
 @app.route('/view_customers', methods=['GET', 'POST'])
 def view_customers():
     if ('username' in session): 
+        #get this from staff homepage
         flight_num = request.form.get('flight_num')
         departure_date = request.form.get('departure_date')
         departure_time = request.form.get('departure_time')
         airline_name = request.form.get('airline_name')
         airplane_id = request.form.get('airplane_id')
-        print("Form Data:", flight_num, departure_date, departure_time, airline_name, airplane_id)
 
         # Query to retrieve customers for a specific flight
         query = '''
@@ -495,13 +512,12 @@ def view_customers():
             cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
             customers = cursor.fetchall()
         cursor.close()
-        if (customers):
-            for each in customers:
-                print('hiiiii im hereeeeeeee')
-                print(each['customer_email'], each['first_name'], each['last_name'])
         return render_template('view_customers.html', list_customers=customers, flight_num=flight_num) 
 
-#staff: view rating and comments of a specific flight
+#staff: displays the flight clicked, along with the average rating
+#on the bottom, shows a list of all the ratings and comments and by which customer email
+#gets required info from the staff home page uses that to compare with past flights
+# and to get rate and comment and customer email from that. 
 @app.route('/view_flightratings', methods=['GET', 'POST'])
 @staff_protected_route
 def view_flightratings():
@@ -510,24 +526,26 @@ def view_flightratings():
     departure_time = request.form.get('departure_time')
     airline_name = request.form.get('airline_name')
     airplane_id = request.form.get('airplane_id')
-
-    print("youre getting info", flight_num, departure_date)
     cursor = conn.cursor()
-    query = ''' SELECT F.flight_num, F.departure_date, F.departure_time, F.airline_name, F.airplane_id,
-        AVG(H.rate) AS average_rating, GROUP_CONCAT(CONCAT(H.rate, ': ', H.comment) ORDER BY H.rate) AS ratings_and_comments
-        FROM Flight F
-        LEFT JOIN
-            Had H ON F.flight_num = H.flight_num
-                AND F.departure_date = H.departure_date
-                AND F.departure_time = H.departure_time
-                AND F.airline_name = H.airline_name
-                AND F.airplane_id = H.airplane_id
-        WHERE F.flight_num = %s AND F.departure_date = %s AND F.departure_time = %s AND F.airline_name = %s AND F.airplane_id = %s
-        '''
+    #calculates the average rating of the flight, also checks if the flight is in had and returns the ones that are in had, else none for average rating
+    query = '''SELECT F.flight_num, F.departure_date, F.departure_time, F.airline_name, F.airplane_id, AVG(H.rate) AS average_rating
+            FROM Flight F LEFT JOIN Had H ON F.flight_num = H.flight_num
+            AND F.departure_date = H.departure_date
+            AND F.departure_time = H.departure_time
+            AND F.airline_name = H.airline_name
+            AND F.airplane_id = H.airplane_id
+            WHERE F.flight_num = %s AND F.departure_date = %s AND F.departure_time = %s AND F.airline_name = %s AND F.airplane_id = %s
+            GROUP BY
+                F.flight_num,
+                F.departure_date,
+                F.departure_time,
+                F.airline_name,
+                F.airplane_id
+            '''
     cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
     flights = cursor.fetchall()
     cursor.close()
-# PVGJFK	2023-12-15	16:45:00	Jet Blue	A380Plane2
+    #show the rate, comments and customer emails of that flight
     cursor2 = conn.cursor()
     query = ''' SELECT H.rate, H.comment, H.customer_email
             FROM Had H
@@ -539,6 +557,9 @@ def view_flightratings():
     return render_template('view_flightratings.html', future_flights=flights, results=ratings)
 
 #staff: view the most frequent customer
+#gets the username from session and retrieves the airline name from that
+#create a view to store the count of the customer's purchases 
+#from that view, take a distinct costumer who has the most
 @app.route('/view_freqcustomer', methods=['GET', 'POST'])
 @staff_protected_route
 def view_freqcustomer():
@@ -555,7 +576,7 @@ def view_freqcustomer():
         check_view_query = "SHOW TABLES LIKE 'CustomerFrequency'"
         cursor4.execute(check_view_query)
         view_exists = cursor4.fetchone()
-
+        #create view that calculates the frequency of the customers purchases
         if not view_exists:
             cursor3 = conn.cursor()
             query =  ''' CREATE VIEW CustomerFrequency AS
@@ -577,8 +598,8 @@ def view_freqcustomer():
                 '''
             cursor3.execute(query, (airline_name))
             conn.commit()
-            # data1 = cursor3.fetchall()
             cursor3.close()
+        #if view exists, compare with itself to see which person has the highest frequency 
         if view_exists:
             cursor5 = conn.cursor()
             query2 = '''            
@@ -592,9 +613,11 @@ def view_freqcustomer():
         return render_template('view_freqcustomer.html', airline_name=airline_name, freqcustomer=person)
 
 #staff: view customer's had flights
+#gets the airline name from session, gets the customer email from the view customer page
 @app.route('/view_customerhadflights', methods=['GET', 'POST'])
 @staff_protected_route
 def view_customerhadflights():
+    #query to get airline name
     username = session['username']
     cursor = conn.cursor()
     query = 'SELECT airline_name FROM Airline_Staff WHERE staff_username = %s'
@@ -602,24 +625,19 @@ def view_customerhadflights():
     staff_data = cursor.fetchone()
     cursor.close()
     airline_name = staff_data['airline_name']
-
+    #get customer email from view customer page
     customer_email = request.form.get('customer_email')
-    print('inside of view had flights: ', customer_email)
-
+    #gets the past flights of the customer
     cursor1 = conn.cursor()
     had_query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id
             FROM Had 
-            WHERE customer_email = %s AND airline_name = %s
+            WHERE customer_email = %s AND airline_name = %s AND (departure_date < CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time < CURRENT_TIME()))
             ORDER BY departure_date
             '''
     cursor1.execute(had_query, (customer_email, airline_name))
     had_flights = cursor1.fetchall()
     cursor1.close()
     return render_template('view_customerhadflights.html', hadflights=had_flights, airline_name=airline_name)
-    
-
-
-
 
 
 @app.route('/track_spending_page')
