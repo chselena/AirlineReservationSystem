@@ -73,6 +73,38 @@ insert into Flight values (
     800.00,
     'On Time'
 );
+INSERT INTO Flight VALUES ( 'PVGJFK', '2023-09-20', '08:45:00', 'Jet Blue', '747Plane1', 'PVG', 'JFK', '2023-09-20', '11:30:00', 920.75, 'On Time' );
+-- Flight from PVG to JFK
+INSERT INTO Flight VALUES (
+    'PVGJFK',
+    '2024-01-15',
+    '14:30:00',
+    'Jet Blue',
+    'A380Plane1',
+    'PVG',
+    'JFK',
+    '2024-01-15',
+    '16:30:00',
+    950.50,
+    'On Time'
+);
+-- Flight from JFK to PVG
+INSERT INTO Flight VALUES (
+    'JFKPVG',
+    '2023-07-08',
+    '12:45:00',
+    'Jet Blue',
+    '747Plane1',
+    'JFK',
+    'PVG',
+    '2023-07-08',
+    '15:30:00',
+    1200.25,
+    'On Time'
+);
+INSERT INTO Flight VALUES ( 'JFKPVG', '2023-09-25', '10:30:00', 'Jet Blue', '747Plane1', 'JFK', 'PVG', '2023-09-25', '13:15:00', 980.75, 'On Time' );
+INSERT INTO Flight VALUES ( 'PVGJFK', '2023-12-15', '16:45:00', 'Jet Blue', 'A380Plane2', 'PVG', 'JFK', '2023-12-15', '19:30:00', 1050.20, 'Scheduled' );
+
 
 -- Insert some tickets for corresponding flights and insert some purchase records (customers bought some tickets)
 insert into Ticket values (10, 'B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1');
@@ -81,8 +113,18 @@ insert into Purchase values (10, 'rw@nyu.edu', '2023-10-10', '10:00:00', 1250.00
 insert into Ticket values (20, 'B9102', '2023-03-10', '10:04:50', 'Jet Blue', 'A380Plane2');
 insert into Purchase values (20, 'sm@nyu.edu', '2023-01-10', '03:00:00', 982.30, 'Credit', 4444333322221111, '2030-02-02', 'Sejuti', 'Mannan', 'hello@nyu.edu');
 
+
+insert into Ticket values (001, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (002, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (003, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (004, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+insert into Ticket values (004, 'B00008', '2023-11-08', '09:00:00', 'Jet Blue', 'testPlane');
+
+insert into Ticket values (21, 'PVGJFK', '2023-12-15', '16:45:00', 'Jet Blue', 'A380Plane2');
+insert into Purchase values (21, 'sc@nyu.edu', '2023-10-10', '10:00:00', 1250.00, 'Debit', 1111222233334444, '2030-01-01', 'Selena', 'Cheung', 'sc@nyu.edu');
+
 -- Insert Had
-insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sm@nyu.edu', 5, 'comment1');
+insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'rw@nyu.edu', 5, 'comment1');
 insert into Had values ('B12345', '2023-11-08', '09:00:00', 'Jet Blue', 'A380Plane1', 'sc@nyu.edu', 5, 'very nice flight');
 
 -- Insert Had

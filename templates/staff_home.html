@@ -2,7 +2,8 @@
 <head>
 </head>
 <body>
-    <h1>Welcome Airline Staff {{first_name}} {{last_name}}</h1>
+
+    <h1>Welcome Airline Staff: {{first_name}} {{last_name}} from {{airline_name}}</h1>
      <form action="/add_staff_phone" method="POST">
         <input type="number" name="phone_number" placeholder="Phone Number" required />
         <input type="submit" value="Add Phone Number" />
@@ -13,10 +14,67 @@
         <input type="submit" value="Add Email" />
     </form>
 
-    <a href="/add_flight"><button>Add Flight</button></a><br>
-
     <a href="/change_flight_status_page"><button>Change Flight Status</button></a><br>
+    <a href="/add_flight"><button>Add Flight</button></a>
+    <a href="/add_airplane"><button>Add Airplane</button></a>
 
     <a href="/staff_logout">Logout</a>
+
+<h2>Search for Flights from {{airline_name}}</h2>
+<form action="/flight_inrange" method="POST">
+    <input type="text" name = "departure_airport" placeholder="departure airport" required/> </br>
+    <input type="text" name = "arrival_airport" placeholder="arrival airport" required/> </br>
+    <input type="date" name = "departure_date" placeholder="departure date" required/> </br>
+    <input type="date" name = "arrival_date" placeholder="arrival date" required/> </br>
+    <input type="submit" value = Find />
+</form>
+
+<!-- <h3>Flights within 30 Days from {{airline_name}}</h3>
+<h4>Flights within Your Search</h4> -->
+<table>
+    <tr>
+    <th>Flight Number</th>
+    <th>Departure Date</th>
+    <th>Departure Time</th>
+    <th>Airline Name</th>
+    <th>Airplane ID</th>
+    <th>Status</th>
+    </tr>
+    {% for line in future_flights %}
+        <tr>
+            <td>{{ line['flight_num'] }}</td>
+            <td>{{ line['departure_date'] }}</td>
+            <td>{{ line['departure_time'] }}</td>
+            <td>{{ line['airline_name'] }}</td>
+            <td>{{ line['airplane_id'] }}</td>
+            <td>{{ line['flight_status'] }}</td>
+            <td>
+                <form action="{{ url_for('view_customers') }}" method="post">
+                    <input type="hidden" name="flight_num" value="{{ line['flight_num'] }}">
+                    <input type="hidden" name="departure_date" value="{{ line['departure_date'] }}">
+                    <input type="hidden" name="departure_time" value="{{ line['departure_time'] }}">
+                    <input type="hidden" name="airline_name" value="{{ line['airline_name'] }}">
+                    <input type="hidden" name="airplane_id" value="{{ line['airplane_id'] }}">
+                    <input type="hidden" name="flight_status" value="{{ line['flight_status'] }}">
+                    <button type="submit">View Customers</button>
+                </form>
+            </td>
+            <td>
+                <form action="{{ url_for('view_flightratings') }}" method="post">
+                    <input type="hidden" name="flight_num" value="{{ line['flight_num'] }}">
+                    <input type="hidden" name="departure_date" value="{{ line['departure_date'] }}">
+                    <input type="hidden" name="departure_time" value="{{ line['departure_time'] }}">
+                    <input type="hidden" name="airline_name" value="{{ line['airline_name'] }}">
+                    <input type="hidden" name="airplane_id" value="{{ line['airplane_id'] }}">
+                    <input type="hidden" name="flight_status" value="{{ line['flight_status'] }}">
+                    <button type="submit">View Ratings</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+</table>
+<form>
+
+
 </body>
 </html>

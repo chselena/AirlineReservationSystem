@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Airplanes by Airline</title>
+</head>
+<body>
+    <h1>Airplanes Owned by {{ specific_airline_name }}</h1>
+
+    {% if airplanes %}
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>Airplane ID</th>
+                    <th>Airline Name</th>
+                    <th>Number of Seats</th>
+                    <th>Manufacturing Company</th>
+                    <th>Model Number</th>
+                    <th>Manufacturing Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for airplane in airplanes %}
+                    <tr>
+                        <td>{{ airplane.airplane_id }}</td>
+                        <td>{{ airplane.airline_name }}</td>
+                        <td>{{ airplane.num_seats }}</td>
+                        <td>{{ airplane.manufacturing_company }}</td>
+                        <td>{{ airplane.model_num }}</td>
+                        <td>{{ airplane.manufacturing_date }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No airplanes found for the specified airline.</p>
+    {% endif %}
+
+    <p>
+        <a href='/staff_home'>Back to Staff Homepage</a>
+    </p>
+</body>
+</html>

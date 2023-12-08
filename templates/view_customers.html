@@ -1,0 +1,33 @@
+<html>
+<head>
+</head>
+<body>
+    {% if not flights %}
+    <h1>No Customers for Flight {{flight_num}}</h1>
+    {% endif %}
+    
+    {% if list_customers %}
+    <h1>Customers for Flight {{flight_num}}</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>First Name</th>
+                <th>Last Name</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in list_customers %}
+            <tr>
+                <td>{{ line['customer_email'] }}</td>
+                <td>{{ line['first_name'] }}</td>
+                <td>{{ line['last_name'] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+</body>
+</html>
+
