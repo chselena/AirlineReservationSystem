@@ -797,27 +797,10 @@ def add_airplane():
             conn.commit()
             conn.close()
         
-            return redirect(url_for('airplane_added_success', airline_name=airline_name))
+        return render_template('airplane_added_success.html')
     
     return render_template('add_airplane.html')
 
-@app.route('/airplane_added_success/<airline_name>')
-@staff_protected_route
-def airplane_added_success(airline_name):
-    display_airplanes_owned = """
-                            SELECT *
-                            FROM Airplane
-                            WHERE airline_name = %s
-                            """
-    
-    with conn.cursor() as cursor:
-        cursor.execute(display_airplanes_owned, (airline_name,))
-        airplanes = cursor.fetchall()
-
-    conn.commit()
-    conn.close()
-
-    return render_template('airplane_added_success.html', airplanes=airplanes)
 
 @app.route('/staff_logout')
 def staff_logout():
