@@ -405,14 +405,24 @@ def staff_register_auth():
 
     # executes query
     query = 'SELECT * FROM Airline_Staff WHERE staff_username= %s'
-    cursor.execute(query, (username))
+    cursor.execute(query, (username,))
 
     # stores the results in a variable
-    data = cursor.fetchone()
+    check_username_data = cursor.fetchone()
     error = None
 
-    if(data):
-        #If the previous query returns data, then user exists
+    # check if airline exists for staff registering
+    cursor1 = conn.cursor()
+    check_airline_query = 'SELECT * FROM Airline WHERE airline_name= %s'
+    cursor1.execute(check_airline_query, (airline_name,))
+    check_airline_data = cursor1.fetchone()
+
+    if (check_airline_data is None):
+        error = "Your airline company does not exist."
+        return render_template('staff_register.html', error=error)
+
+    if(check_username_data):
+        #If first query returns data, then user exists
         error = "This airline staff user already exists."
         return render_template('staff_register.html', error=error)
     else:
@@ -881,9 +891,25 @@ def add_flight():
             ticket_base_price = request.form.get('ticket_base_price')
             flight_status = request.form.get('flight_status')
 
+            check_maintenance_query = """
+                                      SELECT *
+                                      FROM Maintenance_period
+                                      WHERE airplane_id = %s
+                                      AND (
+                                           (%s BETWEEN start_date AND end_date)
+                                           OR (%s BETWEEN start_date AND end_date)
+                                      """
+            with conn.cursor() as cursor:
+                cursor.execute(check_maintenance_query, (airplane_id, departure_date, arrival_date))
+                maintenance_result = cursor.fetchone()
+
+            if maintenance_result: # airplane is under maintenance during time
+                error_message = "The airplane is under maintenance during that time."
+                return render_template('add_flight.html', error_message=error_message)
+              
             if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
                 return redirect(url_for('staff_home'))
-            
+
             flight_insert = """
                             INSERT INTO Flight VALUES (
                             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s         
@@ -1119,6 +1145,44 @@ def change_flight_status():
     else:
         error_message = "Flight not found"
         return render_template('change_flight_status_page.html', error_message=error_message)
+
+@app.route('/schedule_maintenance_page')
+@staff_protected_route
+def schedule_maintenance_page():
+    return render_template('schedule_maintenance_page.html')
+
+@app.route('/schedule_maintenance', methods=['GET', 'POST'])
+def schedule_maintenance():
+    username = session['username']
+    if request.method == "POST":
+        get_airline_name_query = """
+                           SELECT airline_name
+                           FROM Airline_Staff
+                           WHERE staff_username = %s
+                           """
+        with conn.cursor() as cursor:
+            cursor.execute(get_airline_name_query, (username,))
+            data = cursor.fetchone()
+            airline_name = data['airline_name']
+
+        if data:
+            airplane_id = request.form['airplane_id']
+            start_date = request.form['start_date']
+            start_time = request.form['start_time'] + ':00' # Convert so SQL can understand
+            end_date = request.form['end_date']
+            end_time = request.form['end_time'] + ':00' # Convert so SQL can understand
+
+            cursor = conn.cursor()
+            query = '''INSERT INTO Maintenance_period
+                       VALUES (%s, %s, %s, %s, %s, %s)'''
+            cursor.execute(query, (airline_name, airplane_id, start_date, end_date, start_time, end_time))
+            conn.commit()
+            cursor.close()
+
+            success_message = "Maintenance scheduled successfully"
+            return render_template('schedule_maintenance_page.html', success_message=success_message)
+    else:
+        return render_template('schedule_maintenance_page.html')
 
 @app.route('/staff_logout')
 def staff_logout():

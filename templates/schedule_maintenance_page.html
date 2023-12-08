@@ -1,0 +1,33 @@
+<html>
+<head>
+</head>
+<body>
+    <h1>Schedule Maintenance</h1>
+
+    <h2>Enter information for scheduling maintenance</h2>
+    <form action="/schedule_maintenance" method="POST">
+        <label for="airplane_id">Airplane ID:</label>
+        <input type="text" id="airplane_id" name="airplane_id">
+
+        <label for="start_date">Start Date:</label>
+        <input type="date" id="start_date" name="start_date">
+
+        <label for="start_time">Start Time:</label>
+        <input type="time" id="start_time" name="start_time">
+
+        <label for="end_date">End Date:</label>
+        <input type="date" id="end_date" name="end_date">
+
+        <label for="end_time">End Time:</label>
+        <input type="time" id="end_time" name="end_time">
+
+        <input type="submit" value="Schedule Maintenance">
+    </form>
+
+    {% if success_message %}
+        <p style="color: green;">{{ success_message }}</p>
+    {% endif %}
+
+    <a href="{{ url_for('staff_home') }}">Staff Home</a>
+</body>
+</html>
