@@ -49,6 +49,8 @@ def staff_protected_route(route):
 
 @app.route('/search', methods=['GET', 'POST'])
 def search():
+    conn.ping()
+
     if request.method == 'POST':
         departure_airport = request.form["departure_airport"]
         arrival_airport = request.form["arrival_airport"]
@@ -88,6 +90,7 @@ def search():
 
 @app.route('/available_tickets', methods=['GET', 'POST'])
 def available_tickets():
+    conn.ping()
 
     selected_ticket_id = request.form.get('selected_ticket_id')
     flight_num = request.form.get('flight_num')
@@ -124,6 +127,7 @@ def available_tickets():
 @app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
 @customer_protected_route
 def purchase_tickets(ticket_id):
+    conn.ping()
     if request.method == 'POST':
         print("ticket_id=", ticket_id)
 
@@ -471,6 +475,7 @@ def rate_comment():
 @app.route('/staff_home', methods=['GET', 'POST'])
 @staff_protected_route
 def staff_home():
+    conn.ping()
     username = session['username']
 
     cursor = conn.cursor()
@@ -818,30 +823,36 @@ def airplane_added_success(airline_name):
 
     return render_template('airplane_added_success.html', airplanes=airplanes)
 
-@app.route('/add_airport', methods=['GET','POST'])
-@staff_protected_route
+@app.route('/add_airport', methods=['GET', 'POST'])
+# @staff_protected_route
 def add_airport():
-    username = session['username']
-    code = request.form.get('code')
-    airport_name = request.form.get('airport_name')
-    city = request.form.get('city')
-    country = request.form.get('country')
-    num_terminals = request.form.get('num_terminals')
-    airport_type = request.form.get('airport_type')
+    if request.method == "POST":
+        username = session['username']
+        code = request.form.get('code')
+        airport_name = request.form.get('airport_name')
+        city = request.form.get('city')
+        country = request.form.get('country')
+        num_terminals = request.form.get('num_terminals')
+        airport_type = request.form.get('airport_type')
 
-    airport_insert = """
-                    INSERT INTO Airport VALUES (
-                    %s, %s, %s, %s, %s, %s
-                    )
-                    """
-    with conn.cursor() as cursor:
-        cursor.execute(airport_insert, (
-            code, airport_name, city, country, num_terminals, airport_type))
-        
-    conn.commit()
-    conn.close()
+        # Check if code is provided
+        if not code:
+            return render_template('error.html', error_message='Airport code cannot be empty.')
 
-    return render_template('airport_added_success.html')
+        airport_insert = """
+                        INSERT INTO Airport VALUES (
+                        %s, %s, %s, %s, %s, %s
+                        )
+                        """
+        with conn.cursor() as cursor:
+            cursor.execute(airport_insert, (
+                code, airport_name, city, country, num_terminals, airport_type))
+
+        conn.commit()
+        conn.close()
+
+        return render_template('airport_added_success.html')
+    return render_template('add_airport.html')
 
 
 @app.route('/staff_logout')
