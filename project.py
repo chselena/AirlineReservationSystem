@@ -591,17 +591,32 @@ def view_freqcustomer():
             cursor5.close()
         return render_template('view_freqcustomer.html', airline_name=airline_name, freqcustomer=person)
 
-# #staff: view the most frequent customer
-# @app.route('/view_customerhadflights', methods=['GET', 'POST'])
-# @staff_protected_route
-# def view_customerhadflights():
-#     username = session['username']
-#     cursor = conn.cursor()
-#     query = 'SELECT airline_name FROM Airline_Staff WHERE staff_username = %s'
-#     cursor.execute(query, (username))
-#     staff_data = cursor.fetchone()
-#     cursor.close()
-#     airline_name = staff_data['airline_name']
+#staff: view customer's had flights
+@app.route('/view_customerhadflights', methods=['GET', 'POST'])
+@staff_protected_route
+def view_customerhadflights():
+    username = session['username']
+    cursor = conn.cursor()
+    query = 'SELECT airline_name FROM Airline_Staff WHERE staff_username = %s'
+    cursor.execute(query, (username))
+    staff_data = cursor.fetchone()
+    cursor.close()
+    airline_name = staff_data['airline_name']
+
+    customer_email = request.form.get('customer_email')
+    print('inside of view had flights: ', customer_email)
+
+    cursor1 = conn.cursor()
+    had_query = '''SELECT flight_num, departure_date, departure_time, airline_name, airplane_id
+            FROM Had 
+            WHERE customer_email = %s AND airline_name = %s
+            ORDER BY departure_date
+            '''
+    cursor1.execute(had_query, (customer_email, airline_name))
+    had_flights = cursor1.fetchall()
+    cursor1.close()
+    return render_template('view_customerhadflights.html', hadflights=had_flights, airline_name=airline_name)
+    
 
 
 
