@@ -64,6 +64,12 @@ def search():
         arrival_airport = request.form["arrival_airport"]
         departure_date = request.form["departure_date"]
 
+        departure_date_check = datetime.strptime(departure_date, '%Y-%m-%d').date()
+        current_date = datetime.now().date()
+
+        if departure_date_check < current_date:
+            return redirect(url_for('search'))
+
         if request.form.get("search_one_way"):
             with conn.cursor() as cursor:
                 query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
@@ -77,12 +83,25 @@ def search():
                 return_date = request.form.get("return_date")
 
                 # Fetch flights for the departure leg
-                departure_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                departure_query = """
+                            SELECT *
+                            FROM Flight
+                            WHERE departure_airport = %s 
+                                AND arrival_airport = %s 
+                                AND departure_date >= %s
+                                AND (departure_date > %s OR (departure_date = %s AND departure_time > CURRENT_TIME()))
+                                """
                 cursor.execute(departure_query, (departure_airport, arrival_airport, departure_date))
                 departure_flights = cursor.fetchall()
 
                 # Fetch flights for the return leg
-                return_query = "SELECT * FROM Flight WHERE departure_airport = %s AND arrival_airport = %s AND departure_date >= %s"
+                return_query = """
+                            SELECT * 
+                            FROM Flight 
+                            WHERE departure_airport = %s 
+                                AND arrival_airport = %s 
+                                AND departure_date >= %s
+                            """
                 if return_date > departure_date:
                     cursor.execute(return_query, (arrival_airport, departure_airport, return_date))
                     return_flights = cursor.fetchall()
