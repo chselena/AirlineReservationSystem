@@ -13,10 +13,10 @@ app = Flask(__name__)
 # Configure MySQL
 conn = pymysql.connect(host='localhost',
                        user='root',
-                       password='root', # MAKE SURE TO CHANGE PASSWORD
+                       password='', # MAKE SURE TO CHANGE PASSWORD
                        db='AirTicketSystem',
                        charset='utf8mb4',
-                       port= 8889, # MAKE SURE TO CHANGE PORT
+                       port= 3306, # MAKE SURE TO CHANGE PORT
                        cursorclass=pymysql.cursors.DictCursor)
 
 # Homepage/Root level
@@ -760,7 +760,6 @@ def add_airplane():
     username = session['username']
     if request.method == "POST":
         get_airline_name = """
-                        SELECT airline_name
                         FROM Airline_Staff
                         WHERE staff_username = %s
                         """
@@ -797,7 +796,7 @@ def add_airplane():
             conn.commit()
             conn.close()
         
-            return redirect(url_for('airplane_added_success', airline_name=airline_name))
+        return redirect(url_for('airplane_added_success', airline_name=airline_name))
     
     return render_template('add_airplane.html')
 
@@ -819,6 +818,32 @@ def airplane_added_success(airline_name):
 
     return render_template('airplane_added_success.html', airplanes=airplanes)
 
+@app.route('/add_airport', methods=['GET','POST'])
+@staff_protected_route
+def add_airport():
+    username = session['username']
+    code = request.form.get('code')
+    airport_name = request.form.get('airport_name')
+    city = request.form.get('city')
+    country = request.form.get('country')
+    num_terminals = request.form.get('num_terminals')
+    airport_type = request.form.get('airport_type')
+
+    airport_insert = """
+                    INSERT INTO Airport VALUES (
+                    %s, %s, %s, %s, %s, %s
+                    )
+                    """
+    with conn.cursor() as cursor:
+        cursor.execute(airport_insert, (
+            code, airport_name, city, country, num_terminals, airport_type))
+        
+    conn.commit()
+    conn.close()
+
+    return render_template('airport_added_success.html')
+
+
 @app.route('/staff_logout')
 def staff_logout():
     session.pop('username')
@@ -834,5 +859,5 @@ app.secret_key = 'CS3083'
 #debug = True -> you don't have to restart flask
 #for changes to go through, TURN OFF FOR PRODUCTION
 if __name__ == "__main__":
-    app.run('127.0.0.1', port = 8889, debug = True)
+    app.run('127.0.0.1', port = 5000, debug = True)
 # MAKE SURE TO CHANGE PORT
