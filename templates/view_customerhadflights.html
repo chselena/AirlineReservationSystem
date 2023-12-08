@@ -1,0 +1,26 @@
+<html>
+<head>
+</head>
+<body>
+<h1>Customer's Taken Flights from {{airline_name}}:</h1>
+    <table>
+        <tr>
+        <th>Flight Number</th>
+        <th>Departure Date</th>
+        <th>Departure Time</th>
+        <th>Airline Name</th>
+        <th>Airplane ID</th>
+        </tr>
+            {% for line in hadflights %}
+            <tr>
+                <td>{{ line['flight_num'] }}</td>
+                <td>{{ line['departure_date'] }}</td>
+                <td>{{ line['departure_time'] }}</td>
+                <td>{{ line['airline_name'] }}</td>
+                <td>{{ line['airplane_id'] }}</td>
+            </tr>
+            {% endfor %}
+    </table>
+
+</body>
+</html>
