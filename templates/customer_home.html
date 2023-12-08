@@ -37,30 +37,6 @@
                 <td>{{ line['flight_status'] }}</td>
             </tr>
         {% endfor %}
-<<<<<<< HEAD
-
-        {% if not flights %}
-            {% for line in future_flights %}
-                <tr>
-                    <td>{{ line['flight_num'] }}</td>
-                    <td>{{ line['departure_date'] }}</td>
-                    <td>{{ line['departure_time'] }}</td>
-                    <td>{{ line['airline_name'] }}</td>
-                    <td>{{ line['airplane_id'] }}</td>
-                    <td>{{ line['flight_status'] }}</td>
-
-                    <td>
-                        <form action="/cancel_trip" method="post">
-                            <input type="hidden" name="ticket_id" value="{{ ticket['ticket_id'] }}">
-                            <button type="submit">Cancel Trip</button>
-                        </form>
-                    </td>
-                </tr>
-            {% endfor %}
-        {% endif %}
-
-=======
->>>>>>> 26b8a06fe4a0799d7733d41f847f86e9d863f7dc
     </table>
     {% endif %}
 

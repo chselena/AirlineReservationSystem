@@ -225,8 +225,8 @@ def purchase_tickets(ticket_id):
         purchase_time = current_datetime.time()
 
         # Will not allow users to purchase tickets departing before current date
-        if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
-            return redirect(url_for('search'))
+        # if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
+        #     return redirect(url_for('search'))
         
         if (seats_taken + 1) / num_seats >= 0.8:
             ticket_sold_price = base_price * Decimal(1.25)
@@ -497,27 +497,11 @@ def past_flights():
             '''
     cursor2.execute(query, (email))
     data1 = cursor2.fetchall()
-    if (data1): # shows previous flights
-        print('PREVIOUS FLIGHTS coming here')
-        for each in data1:
-            print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                    each['airplane_id'], each['rate'], each['comment'])
-        cursor2.close()
-        # Pass first name and last name to the template
-        return render_template('customer_home.html', first_name=first_name, last_name=last_name, flights=data1)
-    else: #if no previous flights, shows the future flights list
-        print('ELSE SHOWING FUTURE FLIGHTS')
-        cursor3 = conn.cursor()
-        query = '''SELECT * 
-                    FROM Flight 
-                    WHERE departure_date > CURRENT_DATE() OR (departure_date = CURRENT_DATE() AND departure_time > CURRENT_TIME()) ORDER BY departure_date'''
-        cursor3.execute(query)
-        data2 = cursor3.fetchall()
-        for each in data2:
-            print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
-                    each['airplane_id'])
-        cursor3.close()
-        return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
+
+    cursor2.close()
+    # Pass first name and last name to the template
+    return render_template('past_flights.html', first_name=first_name, last_name=last_name, flights=data1)
+
 
 @app.route('/rate_comment', methods=['GET', 'POST'])
 @customer_protected_route
