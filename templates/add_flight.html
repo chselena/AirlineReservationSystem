@@ -22,7 +22,7 @@
         <label for="departure_airport">Departure Airport:</label>
         <input type="text" name="departure_airport" id="departure_airport" placeholder="Enter the departure aiport"><br>
     
-        <label for="arrival_aiport">Arrival Airport:</label>
+        <label for="arrival_airport">Arrival Airport:</label>
         <input type="text" name="arrival_airport" id="arrival_airport" placeholder="Enter the arrival airport" ><br>
     
         <label for="arrival_date">Arrival Date:</label>
@@ -32,17 +32,16 @@
         <input type="time" name="arrival_time" id="arrival_time" ><br>
 
         <label for="ticket_base_price">Ticket Base Price:</label>
-        <input type="number" name = "ticket_base_price" placeholder="Enter the ticket base price" /></br>
+        <input type="number" name="ticket_base_price" id="ticket_base_price" placeholder="Enter the ticket base price" /><br>
 
         <label for="flight_status">Flight Status:</label>
         <input type="text" name="flight_status" id="flight_status" placeholder="Enter flight status" ><br>
     
-        <!-- Hidden fields for ticket_id and customer_email -->
-        <input type="hidden" name="ticket_id" value="{{ ticket_id }}">
-        <input type="hidden" name="customer_email" value="{{ customer_email }}">
-    
         <input type="submit" value="Add Flight">
     </form>
-    
+
+    {% if error_message %}
+        <p style="color: red;">Error: {{ error_message }}</p>
+    {% endif %}
 </body>
 </html>
