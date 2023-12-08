@@ -128,7 +128,7 @@ def available_tickets():
         cursor.execute(show_tickets_query, (flight_num, airline_name, departure_date, departure_time, airplane_id))
         tickets = cursor.fetchall()
 
-    return render_template('available_tickets.html', tickets=tickets)
+    return render_template('available_tickets.html', tickets=tickets, flight_status=flight_status)
 
 '''
 Will allow logged-in customers to purchase tickets that were previously selected.
@@ -225,8 +225,8 @@ def purchase_tickets(ticket_id):
         purchase_time = current_datetime.time()
 
         # Will not allow users to purchase tickets departing before current date
-        # if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
-        #     return redirect(url_for('search'))
+        if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
+            return redirect(url_for('search'))
         
         if (seats_taken + 1) / num_seats >= 0.8:
             ticket_sold_price = base_price * Decimal(1.25)
@@ -471,6 +471,26 @@ def customer_home():
     data2 = cursor3.fetchall()
     cursor3.close()
     return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
+
+@app.route('/cancel_trip', methods=['GET', 'POST'])
+@customer_protected_route
+def cancel_trip():
+    ticket_id = request.form['ticket_id']
+    delete_purchase = """
+                    DELETE FROM Purchase 
+                    WHERE Purchase.ticket_id = %s
+                    """
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(delete_purchase, (ticket_id))
+            conn.commit()
+        return render_template('cancel_trip_success.html')
+    except Exception:
+        print("can't cancel")
+        return redirect(url_for('customer_home'))
+
+    # Pass first name and last name to the template
+    # return render_template('past_flights.html', first_name=first_name, last_name=last_name, flights=data1)
 
 
 #let customers see their past flights, if none, says so. gets email from session

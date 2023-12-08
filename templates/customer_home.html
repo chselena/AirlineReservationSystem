@@ -12,6 +12,7 @@
 
     {% if not future_flights %}
         <h1>Sorry No Future Flights</h1>
+        <a href="/search"><button>Search For Flights</button></a>
     {% endif %}
     {% if future_flights %}
 
@@ -35,6 +36,12 @@
                 <td>{{ line['airline_name'] }}</td>
                 <td>{{ line['airplane_id'] }}</td>
                 <td>{{ line['flight_status'] }}</td>
+                <td>
+                    <form action="/cancel_trip" method="post">
+                        <input type="hidden" name="ticket_id" value="{{ line['ticket_id'] }}">
+                        <button type="submit">Cancel Trip</button>
+                    </form>
+                </td>
             </tr>
         {% endfor %}
     </table>
