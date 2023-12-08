@@ -1,0 +1,36 @@
+<html>
+<head>
+</head>
+<body>
+    <h1>Change Flight Status</h1>
+
+    <h2>Enter information for flight that needs new status</h2>
+    <form action="/change_flight_status" method="POST">
+        <label for="flight_num">Flight Number:</label>
+        <input type="text" id="flight_num" name="flight_num">
+
+        <label for="departure_date">Departure Date:</label>
+        <input type="date" id="departure_date" name="departure_date">
+
+        <label for="departure_time">Departure Time:</label>
+        <input type="time" id="departure_time" name="departure_time">
+
+        <label for="airline_name">Airline Name:</label>
+        <input type="text" id="airline_name" name="airline_name">
+
+        <label for="airplane_id">Airplane ID:</label>
+        <input type="text" id="airplane_id" name="airplane_id">
+
+        <label for="new_flight_status">New Flight Status:</label>
+        <input type="text" id="new_flight_status" name="new_flight_status">
+
+        <input type="submit" value="Change Flight Status">
+    </form>
+
+    {% if error_message %}
+        <p style="color: red;">Error: {{ error_message }}</p>
+    {% endif %}
+
+    <a href="{{ url_for('staff_home') }}">Staff Home</a>
+</body>
+</html>

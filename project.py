@@ -754,6 +754,7 @@ def add_flight():
     return render_template('add_flight.html')
 
 
+
 @app.route('/add_airplane', methods=['GET','POST'])
 @staff_protected_route
 def add_airplane():
@@ -828,6 +829,47 @@ def staff_logout():
 def customer_logout():
     session.pop('email')
     return redirect('/')
+  
+@app.route('/change_flight_status_page')
+@staff_protected_route
+def change_flight_status_page():
+    return render_template('change_flight_status_page.html')
+
+@app.route('/change_flight_status', methods=['POST'])
+def change_flight_status():
+    flight_num = request.form['flight_num']
+    departure_date = request.form['departure_date']
+    departure_time = request.form['departure_time']
+    departure_time = departure_time + ':00' # Convert so SQL can understand
+
+    airline_name = request.form['airline_name']
+    airplane_id = request.form['airplane_id']
+    new_flight_status = request.form['new_flight_status']
+
+    # Retrieve flight from the database
+    cursor = conn.cursor()
+    query = '''SELECT flight_status FROM Flight 
+               WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+               AND airline_name = %s AND airplane_id = %s'''
+    cursor.execute(query, (flight_num, departure_date, departure_time, airline_name, airplane_id))
+    flight = cursor.fetchone()
+    current_flight_status = flight['flight_status'] if flight else None
+    cursor.close()
+
+    # Change status if flight exists
+    if current_flight_status is not None:
+        cursor = conn.cursor()
+        update_query = '''UPDATE Flight SET flight_status = %s 
+                          WHERE flight_num = %s AND departure_date = %s AND departure_time = %s 
+                          AND airline_name = %s AND airplane_id = %s'''
+        cursor.execute(update_query, (new_flight_status, flight_num, departure_date, departure_time, airline_name, airplane_id))
+        conn.commit()
+        cursor.close()
+        # ADD SUCCESS MESSAGE IF POSSIBLE
+        return redirect(url_for('staff_home'))
+    else:
+        error_message = "Flight not found"
+        return render_template('change_flight_status_page.html', error_message=error_message)
 
 app.secret_key = 'CS3083'
 #Run the app on localhost port 8889
