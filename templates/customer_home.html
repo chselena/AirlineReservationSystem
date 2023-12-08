@@ -46,6 +46,14 @@
                     <td>{{ line['departure_time'] }}</td>
                     <td>{{ line['airline_name'] }}</td>
                     <td>{{ line['airplane_id'] }}</td>
+                    <td>{{ line['flight_status'] }}</td>
+
+                    <td>
+                        <form action="/cancel_trip" method="post">
+                            <input type="hidden" name="ticket_id" value="{{ ticket['ticket_id'] }}">
+                            <button type="submit">Cancel Trip</button>
+                        </form>
+                    </td>
                 </tr>
             {% endfor %}
         {% endif %}

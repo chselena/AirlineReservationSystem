@@ -110,13 +110,7 @@ def available_tickets():
     departure_date = request.form.get('departure_date')
     departure_time = request.form.get('departure_time')
     airplane_id = request.form.get('airplane_id')
-
-    print("Selected Ticket ID:", selected_ticket_id)
-    print("Flight Number:", flight_num)
-    print("Airline Name:", airline_name)
-    print("Departure Date:", departure_date)
-    print("Departure Time:", departure_time)
-    
+    flight_status = request.form.get('flight_status')
 
     show_tickets_query = """ 
                         SELECT *
@@ -479,6 +473,23 @@ def customer_home():
                     each['airplane_id'])
         cursor3.close()
         return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
+
+@app.route('/cancel_trip', methods=['GET', 'POST'])
+@customer_protected_route
+def cancel_trip():
+    ticket_id = request.form['ticket_id']
+    delete_purchase = """
+                    DELETE FROM Purchase 
+                    WHERE Purchase.ticket_id = '%s'
+                    """
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(delete_purchase, (ticket_id))
+            conn.commit()
+            conn.close()
+        return render_template('cancel_trip_success.html')
+    except Exception:
+        return redirect(url_for('customer_home'))
 
 @app.route('/rate_comment', methods=['GET', 'POST'])
 @customer_protected_route

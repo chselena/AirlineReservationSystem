@@ -16,8 +16,7 @@
                     <th>Departure Date</th>
                     <th>Departure Time</th>
                     <th>Airline Name</th>
-                    <!-- Add other ticket-related columns as needed -->
-                    <th>Action</th>
+                    <th>Flight Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -28,6 +27,7 @@
                         <td>{{ ticket["departure_date"] }}</td>
                         <td>{{ ticket["departure_time"] }}</td>
                         <td>{{ ticket["airline_name"] }}</td>
+                        <td>{{ ticket["flight_status"] }}</td>
                         <!-- Add other ticket-related columns as needed -->
                         <td>
                             <form action="/purchase_tickets/{{ ticket['ticket_id'] }}" method="post">
