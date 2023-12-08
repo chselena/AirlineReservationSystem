@@ -472,7 +472,7 @@ def rate_comment():
 @staff_protected_route
 def staff_home():
     username = session['username']
-
+    print('this is the username: ', username)
     cursor = conn.cursor()
     query = 'SELECT staff_firstname, staff_lastname, airline_name FROM Airline_Staff WHERE staff_username = %s'
     cursor.execute(query, (username))
@@ -488,17 +488,16 @@ def staff_home():
     query = '''SELECT *
                 FROM Flight
                 WHERE airline_name = %s
-                AND (
-                    (departure_date > CURRENT_DATE() AND departure_date <= DATE_ADD(CURRENT_DATE(), INTERVAL 30 DAY))
-                    OR (departure_date = CURRENT_DATE() AND departure_time >= CURRENT_TIME())
-                )
-                ORDER BY departure_date, departure_time; '''
+                AND ((departure_date > CURRENT_DATE() AND departure_date <= CURRENT_DATE() + 30)
+                    OR (departure_date = CURRENT_DATE() AND departure_time >= CURRENT_TIME()))
+                ORDER BY departure_date, departure_time'''
     cursor2.execute(query, (airline_name))
     data = cursor2.fetchall()
     for each in data:
         print(each['flight_num'], each['departure_date'], each['departure_time'], each['airline_name'],
         each['airplane_id'])
     cursor2.close()
+
     return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=data)
 
 @app.route('/flight_inrange', methods=['GET', 'POST'])
@@ -532,7 +531,7 @@ def flight_inrange():
             cursor3.close
             return render_template('staff_home.html', first_name=first_name, last_name=last_name, airline_name=airline_name, future_flights=flights)
 
-#view customers of a flight
+#staff: view customers of a flight
 @app.route('/view_customers', methods=['GET', 'POST'])
 def view_customers():
     if ('username' in session): 
@@ -599,6 +598,75 @@ def view_flightratings():
     ratings = cursor2.fetchall()
     cursor2.close()
     return render_template('view_flightratings.html', future_flights=flights, results=ratings)
+
+#staff: view the most frequent customer
+@app.route('/view_freqcustomer', methods=['GET', 'POST'])
+@staff_protected_route
+def view_freqcustomer():
+        username = session['username']
+        cursor = conn.cursor()
+        query = 'SELECT airline_name FROM Airline_Staff WHERE staff_username = %s'
+        cursor.execute(query, (username))
+        staff_data = cursor.fetchone()
+        cursor.close()
+        airline_name = staff_data['airline_name']
+
+        cursor4 = conn.cursor()
+        # Check if the view already exists
+        check_view_query = "SHOW TABLES LIKE 'CustomerFrequency'"
+        cursor4.execute(check_view_query)
+        view_exists = cursor4.fetchone()
+
+        if not view_exists:
+            cursor3 = conn.cursor()
+            query =  ''' CREATE VIEW CustomerFrequency AS
+                SELECT
+                    C.customer_email,
+                    C.first_name,
+                    C.last_name,
+                    COUNT(*) AS frequency
+                FROM
+                    Customer C
+                    JOIN Purchase P ON C.customer_email = P.customer_email
+                    JOIN Ticket T ON P.ticket_id = T.ticket_id
+                    JOIN Flight F ON T.flight_num = F.flight_num
+                WHERE
+                    F.airline_name = %s
+                    AND P.purchase_date >= CURRENT_DATE() - 365
+                GROUP BY
+                    C.customer_email, C.first_name, C.last_name;
+                '''
+            cursor3.execute(query, (airline_name))
+            conn.commit()
+            # data1 = cursor3.fetchall()
+            cursor3.close()
+        if view_exists:
+            cursor5 = conn.cursor()
+            query2 = '''            
+                    SELECT DISTINCT T.customer_email, T.first_name, T.last_name
+                    FROM CustomerFrequency AS T, CustomerFrequency AS S
+                    WHERE T.frequency > S.frequency
+                    '''
+            cursor5.execute(query2)
+            person = cursor5.fetchall()
+            cursor5.close()
+        return render_template('view_freqcustomer.html', airline_name=airline_name, freqcustomer=person)
+
+# #staff: view the most frequent customer
+# @app.route('/view_customerhadflights', methods=['GET', 'POST'])
+# @staff_protected_route
+# def view_customerhadflights():
+#     username = session['username']
+#     cursor = conn.cursor()
+#     query = 'SELECT airline_name FROM Airline_Staff WHERE staff_username = %s'
+#     cursor.execute(query, (username))
+#     staff_data = cursor.fetchone()
+#     cursor.close()
+#     airline_name = staff_data['airline_name']
+
+
+
+
 
 @app.route('/track_spending_page')
 @customer_protected_route
