@@ -27,7 +27,7 @@ def homepage():
     conn.ping()
     return render_template('homepage.html')
 
-# This is a decorator that will make the route only accessible to logged in users
+# This is a decorator that will make the route only accessible to logged in customers
 def customer_protected_route(route):
     @wraps(route)
     def wrapper(*args, **kwargs):
@@ -39,6 +39,7 @@ def customer_protected_route(route):
             return render_template('unauthorized.html')
     return wrapper
 
+# This is a decorator that will make the route only accessible to logged in staff
 def staff_protected_route(route):
     @wraps(route)
     def wrapper(*args, **kwargs):
@@ -50,6 +51,11 @@ def staff_protected_route(route):
             return render_template('unauthorized.html')
     return wrapper
 
+'''
+Search for flights function based on user input for departure airport, arrival airport, and departure date.
+If user wants to see return flighs, they must enter a return date too.
+Will display the results based on which button is pressed.
+'''
 @app.route('/search', methods=['GET', 'POST'])
 def search():
     conn.ping()
@@ -90,6 +96,10 @@ def search():
         
     return render_template('search.html', error=None)
 
+'''
+Displays the available tickets related to the flight selected.
+Has view available tickets, will display nothing if all booked.
+'''
 @app.route('/available_tickets', methods=['GET', 'POST'])
 def available_tickets():
     conn.ping()
@@ -126,6 +136,12 @@ def available_tickets():
 
     return render_template('available_tickets.html', tickets=tickets)
 
+'''
+Will allow logged-in customers to purchase tickets that were previously selected.
+Price is calculated according to number of seats available.
+    If more than 80% of the plane is filled, increase price by 25%.
+Displays purchase successful page if successful, updates database accordingly.
+'''
 @app.route('/purchase_tickets/<int:ticket_id>', methods=['GET', 'POST'])
 @customer_protected_route
 def purchase_tickets(ticket_id):
@@ -177,10 +193,6 @@ def purchase_tickets(ticket_id):
             result4 = cursor4.fetchone()
             seats_taken = result4['total_count'] if result4 else 0 # this is the numerator
 
-        print("num_seats = ", num_seats)
-        print("airplane_id = ", airplane_id)
-        print("seats taken = ", seats_taken)
-
         get_base_price = """
                         SELECT ticket_base_price
                         FROM Flight as f NATURAL JOIN Ticket as t
@@ -192,32 +204,47 @@ def purchase_tickets(ticket_id):
             result5 = cursor5.fetchone()
             base_price = result5['ticket_base_price']
 
+        get_departure_date = """
+                            SELECT departure_date
+                            FROM Ticket as t
+                            WHERE t.ticket_id = %s
+                        """
+        with conn.cursor() as cursor6:
+            cursor6.execute(get_departure_date, (ticket_id,))
+            result6 = cursor6.fetchone()
+            departure_date = result6['departure_date']
+
+        get_departure_time = """
+                    SELECT departure_time
+                    FROM Ticket as t
+                    WHERE t.ticket_id = %s
+                """
+        with conn.cursor() as cursor7:
+            cursor7.execute(get_departure_time, (ticket_id,))
+            result7 = cursor7.fetchone()
+            departure_time = result7['departure_time']
+
         current_datetime = datetime.now()
 
         customer_email = session.get("email")
         purchase_date = current_datetime.date()
         purchase_time = current_datetime.time()
+
+        # Will not allow users to purchase tickets departing before current date
+        if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
+            return redirect(url_for('search'))
+        
         if (seats_taken + 1) / num_seats >= 0.8:
             ticket_sold_price = base_price * Decimal(1.25)
         else:
             ticket_sold_price = base_price
+
         card_type = request.form.get('card_type')
         card_number = request.form.get('card_number')
         expiration_date = request.form.get('expiration_date')
         first_name = request.form.get('first_name')
         last_name = request.form.get('last_name')
         email = request.form.get('email')
-
-        print(customer_email)
-        print(purchase_date)
-        print(purchase_time)
-        print(ticket_sold_price)
-        print(card_type)
-        print(card_number)
-        print(expiration_date)
-        print(first_name)
-        print(last_name)
-        print(email)
 
         print("Form Data:", request.form)
         
@@ -243,7 +270,6 @@ def purchase_tickets(ticket_id):
         # Commit the transaction
         conn.commit()
         conn.close()
-
 
     return render_template('purchase_success.html', ticket_id=ticket_id, ticket_sold_price=ticket_sold_price, purchase_date=purchase_date, purchase_time=purchase_time, card_type=card_type, first_name=first_name, last_name=last_name, email=email)
 
@@ -454,13 +480,10 @@ def customer_home():
         cursor3.close()
         return render_template('customer_home.html', first_name=first_name, last_name=last_name, future_flights=data2)
 
-
-
 @app.route('/rate_comment', methods=['GET', 'POST'])
 @customer_protected_route
 def rate_comment():
     email = session['email']
-    print('imhere', email)
     cursor2 = conn.cursor()
     flight_num = request.form['flight_num']
     airline = request.form['airline_name']
@@ -475,7 +498,6 @@ def rate_comment():
     conn.commit()
     cursor2.close()
     return redirect(url_for('customer_home'))
-
 
 
 # Currently displays "Welcome Airline Staff: first_name last_name"
@@ -692,9 +714,6 @@ def view_customerhadflights():
     
 
 
-
-
-
 @app.route('/track_spending_page')
 @customer_protected_route
 def track_spending_page():
@@ -798,11 +817,20 @@ def add_staff_email():
 
     return redirect(url_for('staff_home'))
 
+'''
+Allows logged-in staff to add flights given necessary information.
+Updates database tables accordingly.
+'''
 @app.route('/add_flight', methods=['GET','POST'])
 @staff_protected_route
 def add_flight():
     username = session['username']
     if request.method == "POST":
+
+        current_datetime = datetime.now()
+        purchase_date = current_datetime.date()
+        purchase_time = current_datetime.time()
+
         get_airline_name = """
                         SELECT airline_name
                         FROM Airline_Staff
@@ -824,31 +852,35 @@ def add_flight():
             arrival_time = request.form.get('arrival_time')
             ticket_base_price = request.form.get('ticket_base_price')
             flight_status = request.form.get('flight_status')
+
+            if (departure_date < purchase_date) or (departure_date == purchase_date and departure_time < purchase_time):
+                return redirect(url_for('staff_home'))
             
             flight_insert = """
                             INSERT INTO Flight VALUES (
                             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s         
                             )
                             """
+            try:
+                with conn.cursor() as cursor:
+                    cursor.execute(flight_insert, (
+                        flight_num, departure_date, departure_time, airline_name,
+                        airplane_id, departure_airport, arrival_airport, arrival_date,
+                        arrival_time, ticket_base_price, flight_status))
+                    conn.commit()
+                    conn.close()
+                return render_template('flight_added_success.html') 
+            except Exception as e:
+                # Ensures correct foreign key dependencies 
+                print(f"Error: {e}")
+                return redirect(url_for('staff_home'))
             
-            print("flight num: ", flight_num)
-            print("departure_date: ", departure_date)
-            
-            with conn.cursor() as cursor:
-                cursor.execute(flight_insert, (
-                    flight_num, departure_date, departure_time, airline_name,
-                    airplane_id, departure_airport, arrival_airport, arrival_date,
-                    arrival_time, ticket_base_price, flight_status
-                ))
-
-            conn.commit()
-            conn.close()
-        
-            return render_template('flight_added_success.html')
-    
     return render_template('add_flight.html')
 
-
+'''
+Allows logged-in staff to add airplanes given necessary information.
+Updates database tables accordingly.
+'''
 @app.route('/add_airplane', methods=['GET','POST'])
 @staff_protected_route
 def add_airplane():
@@ -876,13 +908,7 @@ def add_airplane():
                             %s, %s, %s, %s, %s, %s 
                             )
                             """
-            print(airplane_id)
-            print(airline_name)
-            print(num_seats)
-            print(manufacturing_company)
-            print(model_num)
-            print(manufacturing_date)
-
+            # The only foreign key dependency is airline name, which was verified when staff registered.
             with conn.cursor() as cursor2:
                 cursor2.execute(plane_insert, (
                     airplane_id, airline_name, num_seats, manufacturing_company,
@@ -891,8 +917,6 @@ def add_airplane():
 
             conn.commit()
             conn.close()
-        
-        return redirect(url_for('airplane_added_success', airline_name=airline_name))
     
     return render_template('add_airplane.html')
 
@@ -912,9 +936,13 @@ def airplane_added_success(airline_name):
 
     conn.commit()
     conn.close()
-
     return render_template('airplane_added_success.html', airplanes=airplanes)
 
+
+'''
+Allows logged-in staff to add airports given necessary information.
+Updates database tables accordingly.
+'''
 @app.route('/add_airport', methods=['GET', 'POST'])
 @staff_protected_route
 def add_airport():
@@ -936,16 +964,24 @@ def add_airport():
                         %s, %s, %s, %s, %s, %s
                         )
                         """
-        with conn.cursor() as cursor:
-            cursor.execute(airport_insert, (
-                code, airport_name, city, country, num_terminals, airport_type))
-
-        conn.commit()
-        conn.close()
-
-        return render_template('airport_added_success.html')
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(airport_insert, (
+                    code, airport_name, city, country, num_terminals, airport_type))
+                conn.commit()
+                conn.close()
+            return render_template('airport_added_success.html') 
+        except Exception as e:
+            # Log the exception or handle it as needed
+            print(f"Error: {e}")
+            return redirect(url_for('staff_home'))
+        
     return render_template('add_airport.html')    
 
+'''
+Allows logged-in staff to view revenue from past month and past year.
+Directs staff to another page automatically that displays results.
+'''
 @app.route('/revenue', methods=["GET", "POST"])
 @staff_protected_route
 def revenue():

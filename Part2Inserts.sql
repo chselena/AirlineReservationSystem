@@ -191,3 +191,41 @@ VALUES ('T2', 'B12345', '2023-11-08', '9:00:00', 'Jet Blue', 'A380Plane1');
 INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
 VALUES ('T2', 'sm@nyu.edu','2023-11-11', '03:00:00', 400.00, 'Credit', '454792390243', '2029-06-27', 'Sejuti', 'Mannan', 'sm@nyu.edu');
 
+
+
+
+-- Add another airline
+INSERT INTO Airline (airline_name) VALUES ('NewAirline');
+
+-- Add another airport
+INSERT INTO Airport (code, airport_name, city, country, num_terminals, airport_type)
+VALUES ('XYZ', 'New Airport', 'Cityville', 'Countryland', 2, 'International');
+
+-- Associate the new airline with the new airport
+INSERT INTO At (airline_name, code) VALUES ('NewAirline', 'XYZ');
+
+-- Add another airplane
+INSERT INTO Airplane (airplane_id, airline_name, num_seats, manufacturing_company, model_num, manufacturing_date)
+VALUES ('ABC123', 'NewAirline', 150, 'ManufacturerX', 'ModelY', '2022-01-01');
+
+-- Add another flight
+INSERT INTO Flight (flight_num, departure_date, departure_time, airline_name, airplane_id, departure_airport, arrival_airport, arrival_date, arrival_time, ticket_base_price, flight_status)
+VALUES ('FLT456', '2023-01-15', '12:00:00', 'NewAirline', 'ABC123', 'XYZ', 'DestinationCity', '2023-01-15', '14:00:00', 100.00, 'Scheduled');
+
+-- Add a ticket for the new flight
+INSERT INTO Ticket (ticket_id, flight_num, departure_date, departure_time, airline_name, airplane_id)
+VALUES ('TICKET789', 'FLT456', '2023-01-15', '12:00:00', 'NewAirline', 'ABC123');
+INSERT INTO Ticket (ticket_id, flight_num, departure_date, departure_time, airline_name, airplane_id)
+VALUES 
+    ('TICKET001', 'FLT456', '2023-09-16', '12:00:00', 'NewAirline', 'ABC123'),
+    ('TICKET002', 'FLT456', '2023-10-17', '12:00:00', 'NewAirline', 'ABC123'),
+    ('TICKET003', 'FLT456', '2023-11-18', '12:00:00', 'NewAirline', 'ABC123');
+
+-- Add a purchase for the new ticket
+INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
+VALUES ('TICKET789', 'rw@nyu.edu', '2023-01-15', '12:30:00', 100.00, 'Debit', '1234567890123456', '2025-01-01', 'John', 'Doe', 'customer@example.com');
+INSERT INTO Purchase (ticket_id, customer_email, purchase_date, purchase_time, ticket_sold_price, card_type, card_number, expiration_date, first_name, last_name, email)
+VALUES 
+    ('TICKET001', 'rw@nyu.edu', '2023-10-15', '12:30:00', 100.00, 'Debit', '1111222233334444', '2025-01-01', 'Alice', 'Smith', 'customer1@example.com'),
+    ('TICKET002', 'rw@nyu.edu', '2023-11-15', '12:45:00', 100.00, 'Credit', '5555666677778888', '2025-01-01', 'Bob', 'Johnson', 'customer2@example.com'),
+    ('TICKET003', 'rw@nyu.edu', '2023-09-15', '13:00:00', 100.00, 'Debit', '9999000011112222', '2025-01-01', 'Charlie', 'Brown', 'customer3@example.com');
